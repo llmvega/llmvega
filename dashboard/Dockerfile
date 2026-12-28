@@ -1,7 +1,7 @@
 # The dashboard: a Next.js standalone server that serves the admin pages and passes /admin/v1 and
 # /auth through to the gateway at LLMVEGA_API_URL. Build from the repository root:
 #   docker build -f dashboard/Dockerfile -t llmvega-dashboard .
-FROM node:22-slim AS build
+FROM node:26-slim AS build
 WORKDIR /src/dashboard
 COPY dashboard/package.json dashboard/package-lock.json dashboard/.npmrc ./
 RUN npm ci
