@@ -30,7 +30,7 @@ lv-py = { path = "crates/lv-py" }
 async-stream = "0.3"
 axum = { version = "0.8", features = ["multipart", "ws"] }
 argon2 = "0.5"
-base64 = "0.22"
+base64 = "0.23"
 bytes = "1"
 chacha20poly1305 = "0.10"
 schemars = { version = "1", features = ["chrono04", "uuid1"] }
