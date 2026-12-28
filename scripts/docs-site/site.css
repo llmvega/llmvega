@@ -1,0 +1,89 @@
+/* docs.llmvega.com: readable first; light and dark follow the system. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #0d1017);
+  --panel: light-dark(#f6f7fb, #141925);
+  --ink: light-dark(#141821, #e6e9f2);
+  --soft: light-dark(#5a6275, #9aa3b8);
+  --rule: light-dark(#e3e6ee, #242b3b);
+  --accent: light-dark(#3b4cca, #8b98ff);
+  --code-bg: light-dark(#f3f4f8, #161c29);
+  --mark: #3b4cca;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 20px; height: 60px; padding: 0 24px; background: var(--bg); border-bottom: 1px solid var(--rule); }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 650; font-size: 17px; }
+.brand:hover { text-decoration: none; }
+.brand span:last-child { color: var(--soft); font-weight: 450; }
+.mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; background: var(--mark); color: #fff; font-size: 15px; font-weight: 700; }
+#search { flex: 0 1 340px; margin-left: auto; height: 36px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; }
+#search:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.links { display: flex; gap: 18px; font-size: 14px; }
+.links a { color: var(--soft); }
+.menu { display: none; }
+
+#results { position: fixed; z-index: 6; top: 64px; right: 24px; width: min(480px, calc(100vw - 32px)); max-height: 70vh; overflow: auto; padding: 6px; background: var(--bg); border: 1px solid var(--rule); border-radius: 10px; box-shadow: 0 12px 32px rgb(0 0 0 / .18); }
+#results a { display: block; padding: 8px 10px; border-radius: 6px; color: var(--ink); }
+#results a:hover, #results a:focus { background: var(--panel); text-decoration: none; outline: none; }
+#results small { display: block; color: var(--soft); }
+#results p { margin: 8px 10px; color: var(--soft); }
+
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr) 220px; max-width: 1400px; margin: 0 auto; }
+.side, .toc { position: sticky; top: 60px; align-self: start; max-height: calc(100vh - 60px); overflow: auto; padding: 24px 20px; font-size: 14.5px; }
+.side { border-right: 1px solid var(--rule); }
+.side ul, .toc ul { list-style: none; margin: 0 0 18px; padding: 0; }
+.side li a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); }
+.side li a:hover { background: var(--panel); text-decoration: none; }
+.side a[aria-current] { background: var(--panel); color: var(--accent); font-weight: 600; }
+.nav-head { margin: 0 0 6px; padding: 0 10px; color: var(--soft); font-size: 12px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.toc .nav-head { padding: 0; }
+.toc li a { display: block; padding: 3px 0; color: var(--soft); }
+.toc li.l3 a { padding-left: 12px; }
+.toc li a:hover { color: var(--accent); text-decoration: none; }
+
+.doc { min-width: 0; padding: 32px 48px 64px; max-width: 860px; }
+.doc h1 { font-size: 34px; line-height: 1.2; margin: 0 0 18px; letter-spacing: -.01em; }
+.doc h2 { font-size: 24px; line-height: 1.3; margin: 44px 0 12px; padding-top: 8px; border-top: 1px solid var(--rule); }
+.doc h3 { font-size: 19px; margin: 30px 0 8px; }
+.doc h4 { font-size: 16px; margin: 24px 0 6px; }
+.doc h1, .doc h2, .doc h3, .doc h4 { position: relative; }
+.anchor { position: absolute; left: -1.1em; width: 1em; color: var(--soft); opacity: 0; font-weight: 400; }
+:is(h1, h2, h3, h4):hover .anchor { opacity: 1; text-decoration: none; }
+.doc p, .doc li { max-width: 74ch; }
+.doc code { padding: .12em .36em; border-radius: 5px; background: var(--code-bg); font: .88em/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.doc pre { overflow: auto; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 10px; background: var(--code-bg); font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.doc pre code { padding: 0; background: none; font-size: inherit; }
+.doc blockquote { margin: 18px 0; padding: 4px 16px; border-left: 3px solid var(--accent); background: var(--panel); border-radius: 0 8px 8px 0; color: var(--soft); }
+.doc .table { overflow-x: auto; margin: 16px 0; }
+.doc table { border-collapse: collapse; font-size: 14.5px; }
+.doc th, .doc td { padding: 7px 12px; border: 1px solid var(--rule); text-align: left; vertical-align: top; }
+.doc th { background: var(--panel); }
+.doc hr { border: 0; border-top: 1px solid var(--rule); margin: 32px 0; }
+.doc img { max-width: 100%; }
+.edit { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule); font-size: 14px; }
+
+/* Code colours, for the classes GitHub's renderer writes. */
+.pl-c { color: light-dark(#6a737d, #8b949e); font-style: italic; }
+.pl-k, .pl-kos.pl-k { color: light-dark(#cf222e, #ff7b72); }
+.pl-s, .pl-pds, .pl-sr { color: light-dark(#0a3069, #a5d6ff); }
+.pl-c1, .pl-smi.pl-c1, .pl-cce { color: light-dark(#0550ae, #79c0ff); }
+.pl-en, .pl-e { color: light-dark(#8250df, #d2a8ff); }
+.pl-ent { color: light-dark(#116329, #7ee787); }
+.pl-v, .pl-smi { color: light-dark(#953800, #ffa657); }
+
+@media (max-width: 1180px) { .layout { grid-template-columns: 240px minmax(0, 1fr); } .toc { display: none; } }
+@media (max-width: 820px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .side { display: none; position: fixed; inset: 60px 0 0 0; max-height: none; z-index: 4; background: var(--bg); border: 0; }
+  .side.open { display: block; }
+  .menu { display: block; height: 34px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; }
+  .links { display: none; }
+  #search { flex-basis: 160px; }
+  .doc { padding: 24px 20px 48px; }
+  .anchor { display: none; }
+}

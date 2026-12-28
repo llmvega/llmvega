@@ -1,13 +1,15 @@
 # LLMVega
 
+[Website](https://llmvega.com) · [Documentation](https://docs.llmvega.com) · [Releases](https://github.com/llmvega/llmvega/releases)
+
 LLMVega is an LLM gateway you run yourself. One OpenAI-compatible endpoint (plus Anthropic- and
 Gemini-compatible ones) in front of many model providers, with routing and fallbacks, virtual keys,
 teams and organizations, exact spend tracking, budgets and rate limits, guardrails, caching, logging,
 an admin dashboard, a Python SDK and a CLI. It is a single Rust binary backed by PostgreSQL, with
 Redis for running several instances.
 
-> **Status: pre-release.** Everything listed below is built and tested, but LLMVega has not had a
-> versioned release yet. Only OpenAI and Anthropic have been verified against their real APIs; every
+> **Status: 0.1, the first release.** Everything listed below is built and tested. Only OpenAI and
+> Anthropic have been verified against their real APIs; every
 > other provider is tested against recorded and mocked responses
 > ([provider verification](docs/provider-verification.md)). [FEATURES.md](FEATURES.md) lists
 > what it does by area, and what is not built yet.
