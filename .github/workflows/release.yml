@@ -1,5 +1,5 @@
 # A release, from a pushed version tag such as v0.1.0:
-#   - the `llmvega` binary for Linux (x86_64, arm64) and macOS (arm64, x86_64), with SHA256SUMS
+#   - the `llmvega` binary for Linux (x86_64, arm64), with SHA256SUMS
 #     signed by Sigstore and an SPDX bill of materials;
 #   - the gateway and dashboard images for linux/amd64 and linux/arm64 on ghcr.io, each with an
 #     SBOM and build provenance attached, signed with cosign;
@@ -65,8 +65,7 @@ jobs:
           # Ubuntu 22.04 builds against glibc 2.35, so the binary runs on distributions that old.
           - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu }
           - { os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu }
-          - { os: macos-15, target: aarch64-apple-darwin }
-          - { os: macos-15, target: x86_64-apple-darwin }
+          # No macOS binaries: on a Mac, use the Docker image or build from source.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # stable
@@ -86,7 +85,6 @@ jobs:
           python3 scripts/third-party-notices.py > "$name/THIRD_PARTY_NOTICES.md"
           tar -czf "dist/$name.tar.gz" "$name"
       - name: Runs
-        if: matrix.target != 'x86_64-apple-darwin'
         run: target/${{ matrix.target }}/release/llmvega --version
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
