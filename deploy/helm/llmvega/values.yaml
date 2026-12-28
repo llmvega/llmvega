@@ -1,0 +1,194 @@
+# Values for the LLMVega chart. Every gateway replica runs the same process: background work
+# (usage writing, batches, alerts, key rotation) is shared out through the database, so there is no
+# separate control plane or worker deployment to size.
+
+image:
+  # The gateway image (Dockerfile, target `gateway`). Set to where the release images are published.
+  repository: llmvega
+  # Defaults to the chart's appVersion.
+  tag: ""
+  # Pin a verified image by digest (sha256:…) instead of a tag; overrides `tag` when set.
+  digest: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: ""
+
+# Secret values reach the gateway as environment variables, which `config` refers to as
+# "${env:NAME}". Either name an existing Secret (recommended: made by your secret manager's
+# operator, or `kubectl create secret generic llmvega --from-env-file=prod.env`), or let the chart
+# make one from `secret.values`, which puts the values in Helm's release record.
+secret:
+  existingSecret: ""
+  values: {}
+  #   LV_MASTER_KEY: ""
+  #   LV_KEY_PEPPER: ""
+  #   LV_SECRETS_KEY: ""
+  #   LV_DATABASE_URL: postgres://llmvega:…@postgres:5432/llmvega
+  #   LV_METRICS_TOKEN: ""
+  #   OPENAI_API_KEY: ""
+
+# The gateway's configuration, written to /etc/llmvega/llmvega.yaml. Keep secrets out of it:
+# refer to the Secret's variables as "${env:NAME}". `server.port` and `server.host` are set by the
+# chart, and so is `database.auto_migrate` while `migrations.enabled` (the Job runs them instead).
+config:
+  server:
+    public_url: "${env:LV_PUBLIC_URL}"
+    # The pod network, so the client addresses the dashboard passes on are believed. Narrow it to
+    # your cluster's pod CIDR.
+    trusted_proxies: ["10.0.0.0/8"]
+  auth:
+    # Bootstraps the first owner. Remove it once `llmvega setup owner` has made one.
+    master_key: "${env:LV_MASTER_KEY}"
+    key_pepper: "${env:LV_KEY_PEPPER}"
+  secrets:
+    active: k1
+    keys:
+      k1: "${env:LV_SECRETS_KEY}"
+  database:
+    url: "${env:LV_DATABASE_URL}"
+  redis:
+    url: redis://valkey:6379
+  metrics:
+    enabled: true
+    bearer_token: "${env:LV_METRICS_TOKEN}"
+  model_groups:
+    - name: gpt-4o-mini
+      deployments:
+        - provider: openai
+          model: gpt-4o-mini
+          api_key: "${env:OPENAI_API_KEY}"
+
+# Variables besides the Secret's, such as LV_PUBLIC_URL.
+env: []
+#  - name: LV_PUBLIC_URL
+#    value: https://llmvega.example.com
+
+gateway:
+  replicas: 2
+  port: 4000
+  resources:
+    requests: {cpu: 250m, memory: 256Mi}
+    limits: {memory: 1Gi}
+  # Seconds a stopping pod lets requests in flight (streams included) finish; the gateway's own
+  # `server.shutdown_grace_secs` is set to this.
+  shutdownGraceSeconds: 30
+  # Where the usage write-ahead log lives: events not yet written to the database, sent again when
+  # the pod starts. An emptyDir survives container restarts but not the pod.
+  walVolume:
+    emptyDir: {}
+  podAnnotations: {}
+  podLabels: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  # Spread replicas over nodes when the scheduler can.
+  topologySpreadConstraints:
+    - maxSkew: 1
+      topologyKey: kubernetes.io/hostname
+      whenUnsatisfiable: ScheduleAnyway
+  priorityClassName: ""
+  extraVolumes: []
+  extraVolumeMounts: []
+  service:
+    type: ClusterIP
+    annotations: {}
+
+# Applies the new release's migrations before any pod is replaced, as a Helm hook on install and
+# upgrade. Migrations only add to the schema, so the running release keeps serving meanwhile
+# (COMPATIBILITY.md).
+migrations:
+  enabled: true
+  backoffLimit: 2
+  activeDeadlineSeconds: 900
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {memory: 512Mi}
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: null
+
+podDisruptionBudget:
+  enabled: true
+  # Or maxUnavailable; only one of the two.
+  minAvailable: 1
+  maxUnavailable: null
+
+dashboard:
+  enabled: true
+  image:
+    repository: llmvega-dashboard
+    tag: ""
+    digest: ""
+    pullPolicy: IfNotPresent
+  replicas: 2
+  port: 3000
+  resources:
+    requests: {cpu: 100m, memory: 192Mi}
+    limits: {memory: 512Mi}
+  podAnnotations: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  service:
+    type: ClusterIP
+    annotations: {}
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+  # The gateway calls no Kubernetes API; mount a token only for cloud workload identity that needs it.
+  automountServiceAccountToken: false
+
+# The gateway and the dashboard each on a host of its own: the dashboard serves its own /admin,
+# /v1 and /auth routes, passing them on to the gateway with the signed-in session, so the two cannot
+# share one host's paths.
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  # The API (model calls, management API, MCP): what SDKs and the CLI are given.
+  gatewayHost: api.llmvega.example.com
+  # Where people open the dashboard (also server.public_url). Leave empty without the dashboard.
+  dashboardHost: llmvega.example.com
+  tls: []
+  #  - secretName: llmvega-tls
+  #    hosts: [api.llmvega.example.com, llmvega.example.com]
+
+# A Prometheus Operator ServiceMonitor for /metrics, sending `metrics.bearer_token` from the Secret.
+serviceMonitor:
+  enabled: false
+  interval: 30s
+  labels: {}
+  tokenKey: LV_METRICS_TOKEN
+
+# Allows traffic in only from the dashboard, the ingress controller's namespace and Prometheus.
+networkPolicy:
+  enabled: false
+  ingressNamespaceSelector:
+    matchLabels:
+      kubernetes.io/metadata.name: ingress-nginx
+  prometheusNamespaceSelector:
+    matchLabels:
+      kubernetes.io/metadata.name: monitoring
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile: {type: RuntimeDefault}
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities: {drop: [ALL]}

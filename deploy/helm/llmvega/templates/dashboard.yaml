@@ -1,0 +1,114 @@
+{{- if .Values.dashboard.enabled }}
+{{- $d := .Values.dashboard }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "llmvega.fullname" . }}-dashboard
+  labels:
+    {{- include "llmvega.labels" . | nindent 4 }}
+    app.kubernetes.io/component: dashboard
+spec:
+  replicas: {{ $d.replicas }}
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      {{- include "llmvega.selector" (dict "root" . "component" "dashboard") | nindent 6 }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 25%, maxUnavailable: 0}
+  template:
+    metadata:
+      labels:
+        {{- include "llmvega.labels" . | nindent 8 }}
+        app.kubernetes.io/component: dashboard
+      {{- with $d.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      serviceAccountName: {{ include "llmvega.serviceAccountName" . }}
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: dashboard
+          image: {{ include "llmvega.image" (dict "image" $d.image "root" .) }}
+          imagePullPolicy: {{ $d.image.pullPolicy }}
+          env:
+            - name: LLMVEGA_API_URL
+              value: http://{{ include "llmvega.fullname" . }}:{{ .Values.gateway.port }}
+            - name: PORT
+              value: {{ $d.port | quote }}
+          ports:
+            - name: http
+              containerPort: {{ $d.port }}
+          readinessProbe:
+            httpGet: {path: /login, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: {path: /login, port: http}
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            {{- toYaml $d.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+      {{- with $d.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $d.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $d.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "llmvega.fullname" . }}-dashboard
+  labels:
+    {{- include "llmvega.labels" . | nindent 4 }}
+    app.kubernetes.io/component: dashboard
+  {{- with $d.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ $d.service.type }}
+  selector:
+    {{- include "llmvega.selector" (dict "root" . "component" "dashboard") | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ $d.port }}
+      targetPort: http
+{{- if $d.podDisruptionBudget.enabled }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "llmvega.fullname" . }}-dashboard
+  labels:
+    {{- include "llmvega.labels" . | nindent 4 }}
+    app.kubernetes.io/component: dashboard
+spec:
+  minAvailable: {{ $d.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "llmvega.selector" (dict "root" . "component" "dashboard") | nindent 6 }}
+{{- end }}
+{{- end }}

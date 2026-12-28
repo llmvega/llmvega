@@ -1,0 +1,30 @@
+# Configuration for the production compose stack. Secrets come from prod.env; never write them here.
+server:
+  host: 0.0.0.0
+  port: 4000
+  public_url: "${env:LV_PUBLIC_URL}"
+  # The dashboard's address on the stack's network: browsers' addresses it passes on are believed.
+  trusted_proxies: ["172.28.0.10/32"]
+  # TLS here, or in a proxy in front (then set hsts_max_age_secs).
+  # tls: {cert_file: /etc/llmvega/tls/cert.pem, key_file: /etc/llmvega/tls/key.pem}
+auth:
+  # Bootstraps the first owner. Remove it once `llmvega setup owner` has made one.
+  master_key: "${env:LV_MASTER_KEY}"
+  key_pepper: "${env:LV_KEY_PEPPER}"
+secrets:
+  active: k1
+  keys:
+    k1: "${env:LV_SECRETS_KEY}"
+database:
+  url: "${env:LV_DATABASE_URL}"
+redis:
+  url: redis://valkey:6379
+metrics:
+  enabled: true
+  bearer_token: "${env:LV_METRICS_TOKEN}"
+model_groups:
+  - name: gpt-4o-mini
+    deployments:
+      - provider: openai
+        model: gpt-4o-mini
+        api_key: "${env:OPENAI_API_KEY}"

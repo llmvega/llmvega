@@ -1,0 +1,574 @@
+# Example LLMVega configuration. Validate with: llmvega check --config config/llmvega.example.yaml
+#
+# Where settings come from:
+# 1. This file, given by --config or LV_CONFIG: a path, or s3://bucket/key (AWS_REGION, and
+#    credentials as for Bedrock) or gs://bucket/object (credentials as for Vertex AI).
+# 2. Its ${env:NAME} and ${secret:manager/name} references, read at start. Those in deployments'
+#    credentials are read again while running.
+# 3. What is saved while running, in the database. Routing and cache settings saved there replace
+#    this file's. Prices, single sign-on providers, log destinations, alert rules, guardrails and
+#    branding saved there are added to this file's. GET /admin/v1/config shows both.
+server:
+  host: 0.0.0.0
+  port: 4000
+  request_body_limit_mb: 32
+  shutdown_grace_secs: 30
+  debug_headers: false        # true adds x-llmvega-transform-warnings to responses
+  # trusted_proxies: ["10.0.0.0/8"]  # whose X-Forwarded-For is believed; include the dashboard's address
+  # tenant_networks: ["10.20.0.0/16"]  # private networks organizations' MCP servers and search tools may reach
+  # public_url: https://llmvega.example.com  # where people open the dashboard: links in emails and sign-in prompts
+  # tls:                       # serve HTTPS; renewed files are picked up without a restart
+  #   cert_file: /etc/llmvega/tls/cert.pem  # chain, this server's certificate first
+  #   key_file: /etc/llmvega/tls/key.pem
+  #   reload_secs: 60
+  # hsts_max_age_secs: 31536000  # sent by default with tls; set it when a proxy in front ends TLS; 0 for none
+  # max_in_flight: 2000          # past this many requests at once (streams included), answer 503 with Retry-After
+
+auth:
+  master_key: ${env:LV_MASTER_KEY}   # must start with sk- and be at least 20 characters
+  # Needed with a database: virtual keys are stored as HMAC-SHA256(key_pepper, key). At least 32
+  # characters; changing it invalidates every virtual key.
+  # key_pepper: ${env:LV_KEY_PEPPER}
+  # key_cache_ttl_secs: 10          # upper bound if a change notification is ever missed
+  # allowed_ips: ["10.0.0.0/8"]     # client addresses allowed on authenticated routes (default: all)
+  # end_user_headers: [x-end-user]  # also accepted, besides x-llmvega-end-user-id
+  # session: {idle_secs: 28800, absolute_secs: 604800, secure_cookie: true}
+  # disable_password_login: true  # once a sign-on provider exists, dashboard sign-in is by single sign-on only
+  # key_headers: [x-internal-key]   # further headers that may carry a key
+  # key_cache_redis: true           # share resolved keys between instances (needs `redis`)
+  # key_expiry_alert_days: 7        # mail a key's owner before it expires (needs `email`)
+  # Rotates keys that have a `rotation_interval`. A webhook gets each new secret in a signed POST, a
+  # secret manager (`secret_managers`) gets it written as a new version, or both; the key changes
+  # only once every one of them has accepted it. `{key_id}` names each key's own secret.
+  # key_rotation:
+  #   webhook_url: https://secrets.example.com/keys
+  #   signing_secret: ${env:LV_ROTATION_SECRET}
+  #   secret_manager: {manager: vault, name: "llmvega/rotated/{key_id}"}
+  # Also keep the secret of every key made or rotated through the API in a secret manager. A key
+  # whose secret cannot be stored there is not made, or not rotated.
+  # key_storage: {manager: vault, name: "llmvega/keys/{key_id}"}
+  # What every new user starts with.
+  # default_user: {models: [gpt-4o], teams: [], organizations: [], grants: [{role: viewer, scope_type: instance}]}
+  # Record end users named on requests. Anyone with a key can then add rows by naming new ones.
+  # customers: {auto_create: true, default_models: [], default_regions: []}
+  # cli_login: {key_lifetime_secs: 86400}   # keys from command-line sign-in
+  #
+  # Identity providers (all need `database`). Identities link to existing accounts only through
+  # a verified email; `identity.auto_provision` also creates new users.
+  # jwt:
+  #   issuer: https://idp.example.com/
+  #   audience: llmvega
+  #   team_claim: team              # a token naming no team can call no model
+  #   identity:
+  #     allowed_email_domains: [example.com]
+  #     role_mappings:
+  #       - {group: platform-admins, role: owner, scope_type: instance}
+  #     team_mappings:              # also /admin/v1/group_bindings, at runtime
+  #       - {group: search-eng, team_id: 0190a000-0000-7000-8000-000000000000}
+  #   # A team named rather than identified; its holder becomes a member.
+  #   team_name_claim: team_name
+  #   team_organization_id: 0190a000-0000-7000-8000-000000000001
+  #   auto_create_teams: true
+  # oidc:                           # more can be added at runtime: /admin/v1/sso_providers
+  #   - id: corp
+  #     issuer: https://idp.example.com/
+  #     client_id: llmvega
+  #     client_secret: ${env:LV_OIDC_SECRET}
+  #     redirect_uri: https://llmvega.example.com/auth/sso/corp/callback   # on the dashboard, which passes it on
+  # introspection: {url: https://idp.example.com/introspect, client_id: rs, client_secret: ${env:LV_INTROSPECT_SECRET}}
+  # trusted_header: {user_header: x-forwarded-user, email_header: x-forwarded-email}  # needs server.trusted_proxies
+
+# The stateful Responses API (needs `database`). Off by default because it keeps conversation
+# content in the database. Clients opt out per request with `store: false`.
+# responses: {store: true, retention_days: 30}
+
+# Sends invitations, password resets and key-expiry warnings (needs `database` and `server.public_url`).
+# email: {host: smtp.example.com, port: 587, username: llmvega, password: ${env:LV_SMTP_PASSWORD}, tls: starttls, from: "LLMVega <llmvega@example.com>"}
+
+# Values of these fields never reach the audit log, besides passwords, secrets, tokens, API keys and so on.
+# audit: {redact_fields: [internal_ref]}
+
+# Keys protecting secrets stored in the database. Without this, a key derived from auth.key_pepper is
+# used, and cannot be replaced. To replace one: add the new key on every instance and make it active,
+# run `llmvega rotate-secrets`, then remove the old one.
+# secrets: {active: k1, keys: {k1: ${env:LV_SECRETS_KEY}}}
+
+# What requests are charged. Prices come from config/pricing/catalog.json, shipped with each release;
+# /admin/v1/pricing/overrides changes one between releases, and a deployment can set its own `prices`,
+# or `base_model` to be priced as a catalog entry.
+# pricing: {block_unpriced: false, discounts: {openai: "0.1"}, margins: {"*": "0"}}
+
+# Recording what requests did (needs `database`). wal_dir holds events while the way out is down, so
+# put it on disk that outlasts a restart.
+# usage: {wal_dir: llmvega-usage-wal, log_retention_days: 90}
+
+# How budgets behave; the budgets themselves are in /admin/v1/budgets.
+# budgets: {exceeded_status: 429, throttle_from: "0.9", throttle_max_ms: 2000, alert_emails: [finance@example.com]}
+
+# Models teams add with their own credentials (/admin/v1/teams/{id}/models). Requests go only to each
+# provider's public address unless a base URL is listed here: a team's administrator must not be able
+# to aim the gateway at internal services.
+# team_models: {enabled: true, allowed_providers: [], allowed_api_bases: []}
+
+# The model hub lists the models callers can name, with what they support and cost. Signed-in people
+# see it in the dashboard; `public: true` also serves it to anyone at /public/model_hub and on the
+# dashboard's /hub page, leaving out the models named in `hide` (`*` at the end matches any ending).
+# model_hub: {public: false, hide: []}
+
+# PostgreSQL for virtual keys, tenants, users and the audit log (`llmvega migrate` applies the schema;
+# auto_migrate does it at startup).
+# database:
+#   url: ${env:LV_DATABASE_URL}
+#   max_connections: 20
+#   auto_migrate: true
+
+model_groups:
+  - name: gpt-4o
+    access_groups: [everyday]  # an allow-list naming `group:everyday` covers this model
+    deployments:
+      - provider: openai
+        model: gpt-4o
+        api_key: ${env:OPENAI_API_KEY}
+        rpm: 500
+        # region: eu-west-1    # customers limited to regions are served only where this says
+        # tls:                 # for a provider or proxy behind mutual TLS
+        #   ca_file: /etc/llmvega/upstream-ca.pem   # trusted besides the system's authorities
+        #   cert_file: /etc/llmvega/client.pem      # presented to the provider
+        #   key_file: /etc/llmvega/client.key
+  - name: claude-sonnet
+    deployments:
+      - provider: anthropic
+        model: claude-sonnet-4-5
+        api_key: ${env:ANTHROPIC_API_KEY}
+  - name: fast
+    deployments:
+      - provider: groq
+        model: llama-3.3-70b-versatile
+        api_key: ${env:GROQ_API_KEY:-}
+        weight: 3
+      - provider: together_ai
+        model: meta-llama/Llama-3.3-70B-Instruct-Turbo
+        api_key: ${env:TOGETHER_API_KEY:-}
+        weight: 1
+  # Any OpenAI model by name: requests for "openai/<model>" go to OpenAI with <model>.
+  - name: "openai/*"
+    deployments:
+      - provider: openai
+        model: "*"
+        api_key: ${env:OPENAI_API_KEY}
+
+routing:
+  strategy: simple-shuffle     # simple-shuffle | round-robin | least-busy | latency-based | usage-based | cost-based
+  num_retries: 2
+  allowed_fails: 3
+  cooldown_secs: 60
+  fallbacks:
+    gpt-4o: [claude-sonnet]
+  context_window_fallbacks:
+    fast: [claude-sonnet]
+  retry_policy: {rate_limited: 3, timeout: 1}   # retries per error code, overriding num_retries
+  allowed_fails_policy: {timeout: 1}
+  max_cooldown_secs: 600          # cooldowns double after failed recovery probes, up to this
+  half_open_probes: 1
+  queue_timeout_ms: 0             # >0: wait this long for capacity instead of failing with 429
+  total_timeout_ms: 0             # >0: a request's limit in all, retries and fallbacks included (408 past it)
+  model_group_alias:              # other names callers may use; checked against keys by the group they lead to
+    gpt-4: gpt-4o
+    legacy-fast: {model: fast, hidden: true}   # usable, but not listed in /v1/models
+  enable_tag_filtering: false
+  health_check:
+    enabled: false                # each probe is a small real request to every deployment
+    interval_secs: 300
+    exclude_unhealthy: true
+
+# Shared routing state for several gateway instances (Redis or Valkey). Omit for a single instance.
+# redis:
+#   url: redis://localhost:6379
+#   namespace: llmvega
+
+# How rate limits behave. The limits themselves are set through /admin/v1/rate_limits.
+# rate_limits:
+#   on_redis_down: local       # local: each instance holds its share. open: nothing is limited. closed: limited requests get a 503.
+#   expected_instances: 1      # How many instances share each limit, for `local`.
+#   parallel_lease_secs: 900   # A parallel slot is lost after this if its holder never returns it. Exceed your longest request.
+#   output_reservation: 0.5    # Share of max_tokens reserved on the way in, on top of the estimated prompt.
+#   saturation: 0.9            # How full a model counts as busy, for best_effort and dynamic limits.
+
+# What is kept of each request. These are the defaults.
+# usage:
+#   log_retention_days: 90
+#   daily_retention_days:      # Days of daily totals to keep. Unset keeps them.
+#   body_retention_days:       # Days to keep stored bodies, if less than the log.
+#   allow_no_log: true         # A request can ask to keep its bodies and error message out, with `x-llmvega-no-log: true` or `metadata.no_log`. Its usage still counts.
+#   store_error_messages: false # Keeps a failed request's message on its log entry. Off because a provider's error can quote the prompt.
+#   store_bodies: false        # Keeps what was asked and answered, unencrypted, for as long as the log. Needs requests.bodies:read to read.
+#                              # A key or a team can say otherwise with its own store_bodies (default, on or off); off wins.
+#   body_max_bytes: 65536      # Past this a body is cut short, and says so.
+#   redact_fields: []          # Field names to blank, on top of those that name secrets.
+#   export_max_bytes: 67108864 # The largest export allowed.
+
+# What Prometheus can read at /metrics. Off by default.
+# Response caching. Exact matches only, off until enabled. A hit passes every check a request does,
+# costs nothing and records what it saved. Requests can say what they want with a `cache` field or an
+# `x-llmvega-cache` header: no-cache, no-store, ttl, s-maxage, namespace, use-cache.
+# cache:
+#   enabled: false
+#   backend: memory            # memory, redis, disk, s3 or azure
+#   mode: default_on           # default_off caches only what asks with `use-cache`
+#   ttl_secs: 3600
+#   max_ttl_secs: 86400        # The most a request or a policy can ask for.
+#   call_types: [chat, completion, embedding, rerank, messages, gemini]  # Also: responses, transcription, moderation.
+#   max_entry_bytes: 4194304   # A larger response is not kept.
+#   max_bytes: 268435456       # What the memory and disk backends hold.
+#   redis_url: redis://cache:6379   # For the redis backend, if not the `redis` section's server. rediss:// for TLS.
+#   redis:                     # Or this, for Sentinel, a cluster, or TLS with an authority of your own.
+#     mode: sentinel           # standalone, sentinel or cluster
+#     urls: [redis://sentinel-1:26379, redis://sentinel-2:26379, redis://sentinel-3:26379]
+#     master_name: mymaster    # Sentinel only, with the master's username, password and `tls: true`.
+#     password: ${CACHE_REDIS_PASSWORD}
+#     # ca_file: /etc/llmvega/redis-ca.pem   # Standalone and cluster: trust this authority for rediss://.
+#   disk_path: /var/lib/llmvega/cache
+#   s3:                        # S3, or a store with its API: GCS (endpoint https://storage.googleapis.com, HMAC keys).
+#     bucket: llmvega-cache
+#     region: eu-west-1
+#     # endpoint: https://storage.googleapis.com
+#     # path_style: true       # The bucket in the path, as most S3-compatible stores want.
+#     # access_key_id / secret_access_key / session_token: else the AWS_* environment variables.
+#     prefix: llmvega-cache
+#   azure:
+#     account: mystorageaccount
+#     container: llmvega-cache
+#     access_key: ${AZURE_STORAGE_KEY}   # Or sas_token, a container or account SAS without the `?`.
+#     prefix: llmvega-cache
+# With s3 and azure, entries expire by the time written with them: a read past it is a miss, and every
+# ten minutes what has expired goes, then the oldest past max_bytes.
+#   shared_namespace: false    # Lets tenants share answers, which lets one tell what another asked by how fast it comes back. A team's own models are never shared.
+#   encrypt: true              # What leaves the process, with a key derived from auth.key_pepper.
+#   lookup_timeout_ms: 100     # After this, a lookup is a miss.
+# A model group can have its own `cache: {enabled, mode, ttl_secs}`, and a team or a project its own
+# with /admin/v1/cache/policies: the project's over the team's, over the model's, over these.
+# PUT /admin/v1/cache/settings, with a body of this section's form, replaces these on every instance
+# until DELETE puts them back (needs a database and auth.key_pepper; the settings are kept sealed).
+
+# Sending request logs elsewhere once they are on the record (needs a database). Each request is sent
+# once to every destination it belongs to, as one versioned JSON event (schema llmvega.request.v1).
+# exports:
+#   destinations:
+#     - name: siem
+#       kind: webhook              # webhook, otlp, s3 or azure
+#       webhook:
+#         url: https://logs.example.com/ingest
+#         headers: {authorization: "Bearer ${env:LOG_TOKEN}"}
+#         signing_secret: ${env:LOG_SIGNING_SECRET}   # x-llmvega-signature: t=<unix>,v1=<hex HMAC-SHA256 of "t.body">
+#     - name: otel
+#       kind: otlp                 # OTLP/HTTP protobuf to <endpoint>/v1/logs, joined to the request's trace
+#       otlp: {endpoint: "https://otel-collector:4318", headers: {}}
+#     - name: langfuse
+#       kind: langfuse             # a trace and its generation per request, with usage and cost
+#       langfuse: {host: "https://cloud.langfuse.com", public_key: "${env:LANGFUSE_PUBLIC_KEY}", secret_key: "${env:LANGFUSE_SECRET_KEY}"}
+#     - name: langsmith
+#       kind: langsmith            # a root llm run per request
+#       langsmith: {api_key: "${env:LANGSMITH_API_KEY}", project: gateway}
+#     - name: datadog
+#       kind: datadog              # a structured log entry per request, to the site's log intake
+#       datadog: {site: datadoghq.com, api_key: "${env:DD_API_KEY}", service: llmvega, tags: ["env:prod"]}
+#     - name: archive
+#       kind: s3                   # gzip JSON lines under <prefix>/yyyy/mm/dd/hh/; GCS through its S3 API
+#       s3: {bucket: my-logs, region: eu-west-1, prefix: requests}   # Keys as in cache.s3, or the AWS_* variables
+#       include_bodies: false      # Sends what was asked and answered, where usage.store_bodies keeps it
+#       redact_identities: false   # Leaves out the key, user, end user and client address
+#   allowed_destinations: []       # URL prefixes organizations' and teams' own destinations may use; empty allows none
+#   batch_size: 200
+#   flush_ms: 1000
+#   retry_for_secs: 900            # Then a batch is given up on and counted as dead-lettered
+#   claim_after_secs: 60           # Another instance takes over a batch left this long (needs redis)
+#   max_backlog: 1000000           # Past this many waiting, the oldest go
+# More destinations, for every request or an organization's or a team's own, can be added with
+# /admin/v1/log_destinations; /admin/v1/log_exclusions leaves a key or a team out of every export.
+
+# Email alerts (needs email and a database). Every instance watches; each alert is sent once
+# between them, again after a rule's repeat time while it lasts, and once more when it is over.
+# Rules can also be added with /admin/v1/alert_rules; /admin/v1/alerts lists what was sent.
+# alerts:
+#   rules:
+#     - name: oncall
+#       emails: [oncall@example.com]
+#       kinds: [deployment_down, model_group_down, failure_spike, slow_requests, hanging_requests, service_down, export_failing]
+#       repeat_after_mins: 60
+#     - name: finance
+#       emails: [finance@example.com]
+#       kinds: [budget_soft_limit, budget_exhausted, daily_report]   # Empty means every kind
+#     - name: chat                 # Webhooks in place of, or as well as, emails (up to 10; https)
+#       webhooks:
+#         - {url: "${env:SLACK_ALERTS_WEBHOOK}", format: slack}     # slack | teams | discord | json
+#         - {url: "https://alerts.example.com/llmvega"}          # json: {kind, subject, body, resolved, sent_at}
+#   check_every_secs: 30
+#   down_for_secs: 60              # How long a deployment or group stays out of rotation before it is reported
+#   failure_spike: {window_secs: 300, min_requests: 20, error_rate: 0.5}   # Answers of 500 or more
+#   slow_requests: {window_secs: 300, threshold_ms: 60000, min_count: 5}  # To a stream's first token
+#   hanging_after_secs: 600        # No answer at all yet
+#   daily_report_hour_utc: 8       # Yesterday's spend, requests and biggest spenders
+# budgets.alert_emails above acts as one more rule, for budget crossings.
+
+# A daily file of yesterday's costs in the FinOps FOCUS 1.4 format (CSV), for FinOps tools that
+# read from a bucket, at <prefix>/focus/yyyy/mm/llmvega-focus-yyyy-mm-dd.csv. Written once between
+# instances (needs a database). The same is available on demand: POST /admin/v1/exports with
+# {"kind": "focus", "format": "csv", "query": {"from": "...", "to": "..."}}.
+# focus:
+#   hour_utc: 2
+#   s3: {bucket: finops, region: eu-west-1, prefix: llmvega}   # Or azure: {...}, as for cache.azure
+
+# Guardrails: checks on what is asked and answered, which allow, block or mask it. Two kinds:
+# builtin (inside the gateway, no network call) and webhook (any service speaking the guardrail
+# contract llmvega.guardrail.v1, such as a vendor's adapter or your own classifier). More can be
+# added with /admin/v1/guardrails, and attached to keys, teams, projects, organizations, models and
+# tags with /admin/v1/guardrail_attachments; /admin/v1/guardrails/catalog describes both kinds.
+# guardrails:
+#   - name: data
+#     kind: builtin
+#     default_on: true                # Every request; or `models: [gpt-4o]`, or attach it
+#     phases: [pre_call]              # pre_call, during_call (alongside the model), post_call, logging_only (built-in only: masks what is logged, never refuses)
+#     builtin:
+#       pii: {entities: [email, phone, credit_card, iban, us_ssn, ip_address], action: mask}   # [EMAIL], [CARD], ...
+#       secrets: {action: block}      # Cloud and API keys, private keys, JWTs
+#       keywords: {words: ["project x"], case_sensitive: false, action: block}
+#       tools: {deny: [shell]}        # Or allow: [...] to allow only those
+#   - name: injection
+#     kind: webhook
+#     url: https://guard.internal/check
+#     headers: {authorization: "Bearer ${env:GUARD_TOKEN}"}
+#     signing_secret: ${env:GUARD_SIGNING_SECRET}
+#     phases: [during_call]           # Adds nothing when it answers before the model; a block cancels the call
+#     timeout_ms: 300
+#     on_error: allow                 # Or block: refuse when it does not answer in time
+#     cache_ttl_secs: 60              # Reuse a verdict for the same text and caller
+#     breaker_failures: 5             # Then skip it for breaker_cooldown_secs, applying on_error at once
+#     stream_mode: cut_off            # post_call on streams: cut_off ends the stream at a block; hold holds each window
+#     stream_window_chars: 500
+
+# Files (/v1/files) and batches (/v1/batches) for OpenAI and Azure OpenAI deployments (needs a
+# database). Files are held here, bound to their owner. A batch is handed to a deployment of its
+# model, followed up by whichever instance gets to it, and its spend counted at batch prices.
+# files:
+#   max_bytes: 209715200           # The largest file accepted
+#   retention_days: 30             # Files, and batches with their results
+#   batch_poll_secs: 30            # How often a running batch or video is looked at
+
+# Pass-through routes: a provider's own API, or any service, forwarded as it is sent. The gateway's
+# key is taken out and the provider's credentials put in (Bedrock requests are signed afresh); the
+# answer comes back as given, streamed, and its usage is read and costed. Callers need the
+# `pass_through` scope, or `pass_through:<name>`. Refused where guardrails apply. Clients point their
+# own SDK at the route: OpenAI `base_url: <gateway>/openai/v1`, Anthropic `<gateway>/anthropic`,
+# Gemini `<gateway>/gemini`, Azure `azure_endpoint: <gateway>/azure`, Cohere `<gateway>/cohere`,
+# Vertex `<gateway>/vertex_ai`, and boto3 `endpoint_url: <gateway>/bedrock` with the gateway key as
+# `aws_access_key_id` (any secret).
+# pass_through:
+#   max_request_bytes: 33554432
+#   routes:
+#     - {name: openai, path: /openai, provider: openai}           # The first openai deployment's credentials
+#     - {name: bedrock, path: /bedrock, provider: bedrock, deployment: my-bedrock-deployment}
+#     - name: search
+#       path: /search
+#       target: https://search.example.com/api                     # Any other service
+#       headers: {Authorization: "Bearer ${env:SEARCH_KEY}"}      # Replaces the caller's own
+#       timeout_ms: 30000                                          # Until the answer starts
+
+# metrics:
+#   enabled: true
+#   bearer_token: ${METRICS_TOKEN}  # Required, unless `public: true` because the network is what protects it.
+#   labels: []                 # Any of key, team, project, organization. Each multiplies the series Prometheus keeps.
+#   key_budget_gauges: false   # Each key's budget spend and limit, as gauges. Needs `key` in labels.
+
+# Sending traces out over OTLP. Off by default.
+# tracing:
+#   enabled: true
+#   otlp_endpoint: http://collector:4318/v1/traces
+#   otlp_headers: {}           # For a collector that wants a credential.
+#   service_name: llmvega
+#   sample_ratio: 1.0          # Of traces that did not arrive already sampled.
+#   propagate_upstream: false  # Sends `traceparent` to providers, which tells them each request's trace id.
+
+# Secret managers. Any value outside them may be `${secret:MANAGER:NAME[@VERSION][#FIELD]}`: `#FIELD`
+# takes one field of a JSON secret (a Vault secret with a single field needs none). Values are read
+# before the gateway starts, and one that cannot be read stops it. A deployment's `api_key`,
+# `credentials` and `headers` are read again every `refresh_secs` (0: only at start), so a provider
+# key rotated in the manager is used without a restart; until a fresh value arrives the one in hand
+# is used, and if the manager cannot be read it stays in use.
+# secret_managers:
+#   - name: vault
+#     kind: hashicorp_vault
+#     refresh_secs: 300
+#     timeout_ms: 10000
+#     vault:
+#       address: https://vault.example.com:8200
+#       # namespace: team-a           # Vault Enterprise
+#       # mount: secret               # where the key/value engine is mounted
+#       # kv_version: 2
+#       # ca_file: /etc/llmvega/vault-ca.pem
+#       # One way to sign in:
+#       token: ${env:VAULT_TOKEN}
+#       # approle: {role_id: ${env:VAULT_ROLE_ID}, secret_id: ${env:VAULT_SECRET_ID}}
+#       # kubernetes: {role: llmvega}   # with the pod's service account token
+#   - name: aws
+#     kind: aws_secrets_manager
+#     aws:
+#       region: us-east-1
+#       # As for a Bedrock deployment; without these, the AWS_* variables, a profile, a web identity
+#       # or the instance's role.
+#       # credentials: {aws_role_name: "arn:aws:iam::123456789012:role/llmvega-secrets"}
+#   - name: gcp
+#     kind: google_secret_manager
+#     google:
+#       project: my-project
+#       # credentials: {google_credentials: /etc/llmvega/sa.json}   # else the metadata server
+#   - name: azure
+#     kind: azure_key_vault
+#     azure:
+#       vault_url: https://my-vault.vault.azure.net
+#       # A client secret; without one, the managed identity.
+#       # credentials: {azure_tenant_id: ..., azure_client_id: ..., azure_client_secret: ${env:AZURE_CLIENT_SECRET}}
+#   - name: conjur
+#     kind: cyberark_conjur
+#     conjur: {url: https://conjur.example.com, account: prod, login: host/llmvega, api_key: ${env:CONJUR_API_KEY}}
+#   - name: own
+#     kind: custom                     # GET/PUT {url}/secrets/{name}, answering {"value": "..."}
+#     custom: {url: https://secrets.internal.example.com, headers: {authorization: "Bearer ${env:OWN_TOKEN}"}}
+#   # A KMS stores nothing: a reference names a base64 ciphertext, decrypted when the file is read.
+#   # Such as secrets.keys.k1: ${secret:kms:CiQA...} (from `gcloud kms encrypt`), so the key that
+#   # seals stored credentials is never in the file in the clear.
+#   - name: kms
+#     kind: google_kms
+#     google_kms: {key: projects/my-project/locations/global/keyRings/llmvega/cryptoKeys/seal}
+#   # - {name: awskms, kind: aws_kms, aws_kms: {region: eu-west-1, key_id: alias/llmvega}}
+#
+# model_groups:
+#   - name: gpt-4o
+#     deployments:
+#       - {provider: openai, model: gpt-4o, api_key: "${secret:vault:llm/openai#api_key}"}
+
+# Auto-routers: model names that choose a model group by what each request asks. A semantic router
+# embeds the prompt and goes to the route whose example phrases it most resembles (cosine similarity
+# at least `threshold`); a complexity router judges how hard the prompt is and goes to that tier's
+# model. Either goes to `default` when it cannot choose. Keys need the router's name and the models
+# it may choose; the response's x-llmvega-model-group names the one chosen.
+# auto_routers:
+#   - name: auto
+#     kind: semantic
+#     default: gpt-4o-mini
+#     embedding_model: text-embedding-3-small
+#     threshold: 0.5
+#     routes:
+#       - model: claude-sonnet
+#         utterances: ["write a python function", "fix this compile error"]
+#       - model: gpt-4o
+#         utterances: ["write a poem", "draft a short story"]
+#   - name: by-effort
+#     kind: complexity
+#     default: gpt-4o-mini
+#     tiers: {simple: gpt-4o-mini, complex: gpt-4o, reasoning: o3}
+
+# Plugins: services of your own the gateway calls at points a request passes through, as webhooks
+# speaking `llmvega.plugin.v1` (JSON in, JSON out). Each names the points it wants in `hooks`:
+#   auth       decides on a credential that is not one of the gateway's keys (nor a JWT the gateway
+#              verifies, nor anything starting `sk-lv-`). Sent {hook, token, method, path,
+#              client_ip}; answers {allow: false, message} or {allow: true, key_id} (acts as that
+#              key) or {allow: true, user: {id, email, email_verified, name, groups}, scopes,
+#              team_id, organization_id} (a user found or created as for a JWT), optionally with
+#              expires_at and cache: false. Administrative scopes are taken away unless
+#              allow_admin. A failing auth plugin always refuses. At most one plugin has `auth`.
+#   route      chooses where a request goes. Sent {hook, model, group, candidates: [{id, provider,
+#              model, region, tags, healthy}], caller, body}; answers {} to leave it, {model} for
+#              another group the caller may use, and/or {deployments: [ids]} for which of the
+#              group's deployments to try and in what order. At most one plugin has `route`.
+#   pre_call   sees a request before guardrails and the model. Sent {hook, request_id, call_type,
+#              path, model, caller, body}; answers {action: continue}, {action: modify, body} or
+#              {action: reject, status, message}. A refusal reaches the client in its API's shape.
+#   post_call  the same for a whole answer, sent with {request, response, streamed}. A streamed
+#              answer goes to the client as it comes and is shown to the plugin once it has ended
+#              (up to 1 MiB, `response_truncated` says if cut); it can only be looked at then.
+#   log        receives every request as it went on the record, in batches of `llmvega.request.v1`
+#              events, as the export destination `plugin-NAME` (needs a database).
+# Every call has a time limit and is signed when there is a signing_secret
+# (x-llmvega-signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "t.body">). A plugin that keeps
+# failing is not called for a while. on_error says what a failure means for route, pre_call and
+# post_call: deny (the default) refuses the request, allow goes on as if it had let it through.
+# plugins:
+#   - name: acme-sso
+#     url: https://plugins.internal.example.com/auth
+#     hooks: [auth]
+#     signing_secret: ${env:PLUGIN_SIGNING_SECRET}   # at least 32 random characters
+#     headers: {authorization: "Bearer ${env:PLUGIN_TOKEN}"}
+#     timeout_ms: 2000
+#     cache_secs: 60            # how long an answer is kept for the same credential; 0 asks each time
+#     default_scopes: [inference]
+#     allow_admin: false
+#     identity: {auto_provision: true}   # as for a JWT
+#   - name: policy
+#     url: https://plugins.internal.example.com/policy
+#     hooks: [route, pre_call, post_call, log]
+#     models: [gpt-4o, "claude-*"]  # requests for these only; empty is every model
+#     on_error: deny
+#     include_bodies: false     # log: send stored request and response bodies too
+
+# MCP servers whose tools the gateway offers at /mcp (every server a key may use, each tool named
+# `<server>__<tool>`), at /mcp/<server>, and as JSON at /mcp-rest/tools/list and /mcp-rest/tools/call.
+# A key uses a server it is granted (POST /admin/v1/object_permissions, to the key or its user, team,
+# project or organization), or one `available_to_all`. Servers can also be added through the API.
+# mcp_servers:
+#   - name: docs                  # letters, digits, - and _, without __
+#     url: https://mcp.internal.example.com/mcp
+#     headers: {authorization: "Bearer ${env:DOCS_MCP_TOKEN}"}  # sent by the gateway, never shown
+#     allowed_tools: []           # the only tools offered; empty offers all it lists
+#     available_to_all: false
+#     timeout_ms: 30000
+#     cost_per_call: "0.002"      # dollars a tool call costs the caller; a failed call costs nothing
+#     tool_costs: {search: "0.01"}  # in place of cost_per_call, for these tools
+#   # Tool calls are metered as model `mcp/<server>/<tool>` with call type `mcp_call`: budgets,
+#   # rate limits (models: ["mcp/docs/*"]) and guardrails (models: ["mcp/*"]) apply to them.
+#   - name: local-files           # a program the gateway runs, speaking MCP over stdin and stdout
+#     command: npx
+#     args: ["-y", "@modelcontextprotocol/server-filesystem", "/srv/shared"]
+#     env: {}
+
+# Web search at /v1/search: a request names a tool (`search_tool_name`, or /v1/search/<tool>) with
+# `query`, `max_results` (1-20), `search_domain_filter`, `country` and `max_tokens_per_page`, and
+# results come back in one shape whichever service answers. A key uses a tool it is granted
+# (POST /admin/v1/object_permissions with object_type search_tool) or one `available_to_all`.
+# Tools can also be added through /admin/v1/search_tools, their keys sealed.
+# search_tools:
+#   - name: web                   # letters, digits, - and _
+#     provider: tavily            # perplexity, tavily, exa, brave, google_pse, serper or searxng
+#     api_key: ${env:TAVILY_API_KEY}
+#     cost_per_query: "0.008"     # dollars, recorded against the caller and their budgets
+#     available_to_all: false
+#   - name: google
+#     provider: google_pse
+#     api_key: ${env:GOOGLE_PSE_KEY}
+#     engine_id: 0123456789abcdef # the search engine's cx
+#   - name: internal
+#     provider: searxng           # needs no key
+#     api_base: http://searx.internal:8080
+
+# Prompts: message templates a request names with `prompt_id`, filling `{{variables}}` from
+# `prompt_variables`. The prompt's messages go before the request's own; its model is used when the
+# request names none, and its parameters where the request sets none. More are made while running
+# through /admin/v1/prompts, versioned, and shared, an organization's or a team's.
+# prompts:
+#   - name: support
+#     description: Answers customers
+#     model: gpt-4o-mini
+#     messages:
+#       - {role: system, content: "You help customers of {{product}}. Answer in {{language}}."}
+#     parameters: {temperature: 0.2}
+#   - name: summarize
+#     file: prompts/summarize.prompt   # dotprompt: front matter (model, config) and {{role "..."}} markers
+
+# Vector stores (/v1/vector_stores) and retrieval (/v1/rag/ingest, /v1/rag/query) keep embeddings
+# in the database with pgvector. Install pgvector on the PostgreSQL server and, as a superuser, run
+# `CREATE EXTENSION vector` in the gateway's database once; the gateway makes its table when it
+# starts. Without it, those endpoints answer 503 and everything else works.
+# vector_stores:
+#   embedding_model: text-embedding-3-small   # used when a store names no `embedding_model`
+#   ocr_model: mistral-ocr                    # reads PDFs, Word and PowerPoint files and images added to
+#                                             # a store (a model group of an OCR model, such as Mistral's)
+#                                             # and /v1/ocr; without it only text files can be added

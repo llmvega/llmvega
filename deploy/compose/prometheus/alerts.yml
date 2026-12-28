@@ -1,0 +1,122 @@
+# Alerts for a LLMVega deployment. Each names the section of operations/runbooks.md that says what
+# to do. The thresholds are starting points: tune them to your traffic. A test checks that every
+# metric named here is one the gateway exports, and that every runbook link leads somewhere.
+groups:
+  - name: llmvega
+    rules:
+      - alert: LLMVegaDown
+        expr: up{job="llmvega"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "LLMVega instance {{ $labels.instance }} is not answering scrapes"
+          runbook: operations/runbooks.md#an-instance-is-down
+
+      - alert: LLMVegaDatabaseUnreachable
+        expr: llmvega_service_up{service="database"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.instance }} cannot reach the database"
+          runbook: operations/runbooks.md#the-database-is-unreachable
+
+      - alert: LLMVegaRoutingStateUnreachable
+        expr: llmvega_service_up{service="routing_state"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.instance }} cannot reach Redis"
+          runbook: operations/runbooks.md#redis-is-unreachable
+
+      - alert: LLMVegaHighErrorRate
+        expr: |
+          sum by (model) (rate(llmvega_request_errors_total[5m]))
+            / sum by (model) (rate(llmvega_requests_total[5m])) > 0.05
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "More than 5% of calls to {{ $labels.model }} are failing"
+          runbook: operations/runbooks.md#calls-to-a-model-are-failing
+
+      - alert: LLMVegaNoDeploymentAvailable
+        expr: llmvega_model_deployments_available == 0 and llmvega_model_deployments > 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "Every deployment of {{ $labels.model }} is cooling down"
+          runbook: operations/runbooks.md#calls-to-a-model-are-failing
+
+      - alert: LLMVegaDeploymentCircuitOpen
+        expr: llmvega_deployment_state{state="open"} == 1
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "Deployment {{ $labels.deployment }} of {{ $labels.model }} has been out of rotation for 10 minutes"
+          runbook: operations/runbooks.md#calls-to-a-model-are-failing
+
+      - alert: LLMVegaSlowResponses
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le, model) (rate(llmvega_time_to_first_token_seconds_bucket[5m]))) > 10
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "The slowest 5% of streams from {{ $labels.model }} wait over 10 s for their first text"
+          runbook: operations/runbooks.md#responses-are-slow
+
+      - alert: LLMVegaQueueing
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le, model) (rate(llmvega_queue_wait_seconds_bucket[5m]))) > 5
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "Calls to {{ $labels.model }} wait over 5 s for a deployment with room"
+          runbook: operations/runbooks.md#responses-are-slow
+
+      - alert: LLMVegaUsageEventsLost
+        expr: delta(llmvega_usage_events{outcome="lost"}[10m]) > 0
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.instance }} lost usage events: spend and logs are missing requests"
+          runbook: operations/runbooks.md#usage-is-not-being-recorded
+
+      - alert: LLMVegaUsageBacklog
+        expr: llmvega_usage_wal_files > 0
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.instance }} has kept usage events on disk for 15 minutes"
+          runbook: operations/runbooks.md#usage-is-not-being-recorded
+
+      - alert: LLMVegaExportBacklog
+        expr: llmvega_export_backlog > 10000
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "Log destination {{ $labels.destination }} is more than 10,000 records behind"
+          runbook: operations/runbooks.md#a-log-destination-falls-behind
+
+      - alert: LLMVegaAuthFailures
+        expr: sum by (reason) (rate(llmvega_auth_failures_total[5m])) > 5
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "More than 5 requests a second are refused as unauthenticated ({{ $labels.reason }})"
+          runbook: operations/runbooks.md#many-requests-are-refused-as-unauthenticated
+
+      - alert: LLMVegaGuardrailFailing
+        expr: sum by (guardrail) (rate(llmvega_guardrail_checks_total{result="failed"}[5m])) > 0
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "Guardrail {{ $labels.guardrail }} keeps failing to answer"
+          runbook: operations/runbooks.md#a-guardrail-is-failing
+
+      - alert: LLMVegaCacheErrors
+        expr: sum by (kind) (rate(llmvega_cache_errors_total[5m])) > 0.1
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "The response cache keeps failing ({{ $labels.kind }})"
+          runbook: operations/runbooks.md#the-cache-is-failing

@@ -1,0 +1,26 @@
+LLMVega {{ .Chart.AppVersion }} is installed as {{ include "llmvega.fullname" . }}.
+
+{{- if .Values.ingress.enabled }}
+
+API:       http{{ if .Values.ingress.tls }}s{{ end }}://{{ .Values.ingress.gatewayHost }}
+{{- if and .Values.dashboard.enabled .Values.ingress.dashboardHost }}
+Dashboard: http{{ if .Values.ingress.tls }}s{{ end }}://{{ .Values.ingress.dashboardHost }}
+{{- end }}
+{{- else }}
+
+Reach the gateway from this machine:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "llmvega.fullname" . }} {{ .Values.gateway.port }}
+{{- if .Values.dashboard.enabled }}
+and the dashboard:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "llmvega.fullname" . }}-dashboard {{ .Values.dashboard.port }}
+{{- end }}
+{{- end }}
+
+On a new instance, invite its first owner (prints a link to choose a password):
+  kubectl -n {{ .Release.Namespace }} exec deploy/{{ include "llmvega.fullname" . }} -- llmvega setup owner --email you@example.com
+then remove auth.master_key from the configuration.
+
+Check it is ready:
+  helm test {{ .Release.Name }} -n {{ .Release.Namespace }}
+
+Back up the database and the keys in the Secret (BACKUPS.md); upgrades are rolling (COMPATIBILITY.md).

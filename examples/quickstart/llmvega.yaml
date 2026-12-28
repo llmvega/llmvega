@@ -1,0 +1,24 @@
+# The quickstart's gateway: one OpenAI model and one Anthropic model, keys and usage kept in
+# PostgreSQL. Values written ${env:NAME} come from .env.
+server:
+  host: 0.0.0.0
+  port: 4000
+  environment: development
+auth:
+  master_key: "${env:LV_MASTER_KEY}"
+  key_pepper: "${env:LV_KEY_PEPPER}"
+database:
+  url: "${env:LV_DATABASE_URL}"
+model_groups:
+  - name: gpt
+    deployments:
+      - provider: openai
+        model: gpt-4o-mini
+        api_key: "${env:OPENAI_API_KEY}"
+  - name: claude
+    deployments:
+      - provider: anthropic
+        model: claude-haiku-4-5
+        api_key: "${env:ANTHROPIC_API_KEY}"
+routing:
+  fallbacks: {gpt: [claude], claude: [gpt]}

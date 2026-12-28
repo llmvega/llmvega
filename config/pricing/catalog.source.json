@@ -1,0 +1,9 @@
+{
+  "upstream_repository": "BerriAI/litellm",
+  "upstream_path": "model_prices_and_context_window.json",
+  "upstream_commit": "baddc67041e0888b8bcdc32d43e86c946c867c76",
+  "upstream_commit_date": "2026-11-03T12:56:22Z",
+  "upstream_provider_field": "litellm_provider",
+  "license": "MIT",
+  "retrieved": "2026-11-03"
+}

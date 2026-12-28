@@ -1,0 +1,16 @@
+[package]
+name = "lv-http"
+description = "LLMVega HTTP plumbing: pooled clients and streaming decoders"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+crc32fast.workspace = true
+bytes.workspace = true
+reqwest.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

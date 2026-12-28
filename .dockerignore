@@ -1,0 +1,11 @@
+target/
+.git/
+**/node_modules/
+**/.next/
+dashboard/test-results/
+dashboard/playwright-report/
+docs/
+landing/
+**/.venv/
+**/__pycache__/
+deploy/compose/prod.env

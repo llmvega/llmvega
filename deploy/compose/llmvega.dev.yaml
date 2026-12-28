@@ -1,0 +1,7 @@
+server: {environment: development}
+auth: {master_key: "${env:LV_MASTER_KEY}"}
+model_groups:
+  - name: mock-gpt
+    deployments: [{provider: openai, model: mock-gpt, api_base: "http://mock-provider:9999/v1", api_key: mock-key}]
+  - name: mock-claude
+    deployments: [{provider: anthropic, model: mock-claude, api_base: "http://mock-provider:9999", api_key: mock-key}]

@@ -1,0 +1,33 @@
+# Build output (CARGO_TARGET_DIR may also point elsewhere)
+target/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Editors and OS
+.DS_Store
+._*
+.idea/
+.vscode/
+
+# Local config and secrets
+.env
+llmvega.yaml
+!examples/quickstart/llmvega.yaml
+llmvega.env
+deploy/compose/prod.env
+
+# The built-in core, copied in for tests
+sdk/python/llmvega/_core*.so
+sdk/python/llmvega/_core*.pyd
+
+# Terraform working files
+deploy/terraform/**/.terraform/
+deploy/terraform/**/.terraform.lock.hcl
+deploy/terraform/**/*.tfstate*
+
+# Local development files (make pg-up and the rest); see LV_DEV in the Makefile.
+/.dev/

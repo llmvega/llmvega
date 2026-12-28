@@ -1,0 +1,359 @@
+# OpenAI-compatible providers, defined as data (ARCHITECTURE.md §5.3).
+#
+# Each entry creates a full provider backed by the OpenAI adapter. Fields:
+#   base_url               default API base (omit to require `api_base` on every deployment)
+#   api_key_env            environment variable read when the deployment sets no `api_key`
+#   auth_required          false for local servers that accept unauthenticated requests
+#   max_completion_tokens  send `max_completion_tokens` instead of `max_tokens`
+#   top_k                  provider accepts `top_k`
+#   embeddings             provider serves /embeddings
+#   embedding_user         embedding requests may carry `user` (default true)
+#   dimensions_field       the embedding request field for `dimensions` (default `dimensions`)
+#   rerank                 the rerank endpoint's shape: `cohere` ({query, documents, top_n} answered
+#                          with `results`) or `voyage` ({query, documents, top_k} answered with `data`)
+#   rerank_path            the rerank endpoint's path under the base (default `rerank`)
+#
+# An entry here means the request format is implemented; it does not mean the provider has been
+# verified against its live API. Live verification is tracked in docs/provider-verification.md.
+
+[providers.groq]
+display_name = "Groq"
+base_url = "https://api.groq.com/openai/v1"
+api_key_env = "GROQ_API_KEY"
+embeddings = false
+
+[providers.deepseek]
+display_name = "DeepSeek"
+base_url = "https://api.deepseek.com/v1"
+api_key_env = "DEEPSEEK_API_KEY"
+embeddings = false
+
+[providers.xai]
+display_name = "xAI"
+base_url = "https://api.x.ai/v1"
+api_key_env = "XAI_API_KEY"
+embeddings = false
+
+[providers.mistral]
+display_name = "Mistral AI"
+base_url = "https://api.mistral.ai/v1"
+api_key_env = "MISTRAL_API_KEY"
+
+[providers.together_ai]
+display_name = "Together AI"
+base_url = "https://api.together.xyz/v1"
+api_key_env = "TOGETHER_API_KEY"
+top_k = true
+rerank = "cohere"
+
+[providers.fireworks_ai]
+display_name = "Fireworks AI"
+base_url = "https://api.fireworks.ai/inference/v1"
+api_key_env = "FIREWORKS_API_KEY"
+top_k = true
+rerank = "cohere"
+
+[providers.openrouter]
+display_name = "OpenRouter"
+base_url = "https://openrouter.ai/api/v1"
+api_key_env = "OPENROUTER_API_KEY"
+top_k = true
+embeddings = false
+
+[providers.perplexity]
+display_name = "Perplexity"
+base_url = "https://api.perplexity.ai"
+api_key_env = "PERPLEXITYAI_API_KEY"
+embeddings = false
+
+[providers.cerebras]
+display_name = "Cerebras"
+base_url = "https://api.cerebras.ai/v1"
+api_key_env = "CEREBRAS_API_KEY"
+embeddings = false
+
+[providers.deepinfra]
+display_name = "DeepInfra"
+base_url = "https://api.deepinfra.com/v1/openai"
+api_key_env = "DEEPINFRA_API_KEY"
+top_k = true
+
+[providers.nvidia_nim]
+display_name = "NVIDIA NIM"
+base_url = "https://integrate.api.nvidia.com/v1"
+api_key_env = "NVIDIA_NIM_API_KEY"
+
+[providers.sambanova]
+display_name = "SambaNova"
+base_url = "https://api.sambanova.ai/v1"
+api_key_env = "SAMBANOVA_API_KEY"
+embeddings = false
+
+[providers.hosted_vllm]
+display_name = "vLLM (self-hosted)"
+auth_required = false
+top_k = true
+
+[providers.lm_studio]
+display_name = "LM Studio"
+base_url = "http://localhost:1234/v1"
+auth_required = false
+
+[providers.ollama_openai]
+display_name = "Ollama (OpenAI-compatible endpoint; the native API is provider `ollama`)"
+base_url = "http://localhost:11434/v1"
+auth_required = false
+
+[providers.huggingface]
+display_name = "Hugging Face Inference Providers (router; TGI/TEI endpoints via api_base)"
+base_url = "https://router.huggingface.co/v1"
+api_key_env = "HF_TOKEN"
+
+[providers.azure_ai]
+display_name = "Azure AI Foundry (model inference API; api_base = https://<resource>.services.ai.azure.com/models)"
+api_key_env = "AZURE_AI_API_KEY"
+auth_header = "api-key"
+query = "api-version=2024-05-01-preview"
+# Cohere rerank models on Azure: the deployment's api_base is the model's own endpoint root.
+rerank = "cohere"
+
+[providers.cloudflare]
+display_name = "Cloudflare Workers AI"
+base_url = "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai/v1"
+api_key_env = "CLOUDFLARE_API_KEY"
+
+[providers.recraft]
+display_name = "Recraft (images: /v1/images/generations)"
+base_url = "https://external.api.recraft.ai/v1"
+api_key_env = "RECRAFT_API_KEY"
+embeddings = false
+
+[providers.voyage]
+display_name = "Voyage AI (embeddings and rerank)"
+base_url = "https://api.voyageai.com/v1"
+api_key_env = "VOYAGE_API_KEY"
+dimensions_field = "output_dimension"
+embedding_user = false
+rerank = "voyage"
+
+[providers.jina_ai]
+display_name = "Jina AI (embeddings and rerank)"
+base_url = "https://api.jina.ai/v1"
+api_key_env = "JINA_AI_API_KEY"
+rerank = "cohere"
+
+[providers.infinity]
+display_name = "Infinity (self-hosted embeddings and rerank; api_base = the server's address)"
+api_key_env = "INFINITY_API_KEY"
+auth_required = false
+rerank = "cohere"
+
+[providers.custom_llm]
+display_name = "A provider of your own: a service answering OpenAI's chat, embeddings and images API, such as llmvega.custom.serve in the Python SDK; api_base = its address, api_key = its shared secret if it has one"
+auth_required = false
+
+# ---------------------------------------------------------------------------------------------
+# Each is the provider's documented OpenAI-compatible API, and
+# none has been checked against the live service yet (docs/provider-verification.md). Entries
+# without `base_url` need `api_base` on every deployment.
+
+[providers.hyperbolic]
+display_name = "Hyperbolic"
+base_url = "https://api.hyperbolic.xyz/v1"
+api_key_env = "HYPERBOLIC_API_KEY"
+embeddings = false
+
+[providers.lambda_ai]
+display_name = "Lambda"
+base_url = "https://api.lambda.ai/v1"
+api_key_env = "LAMBDA_API_KEY"
+embeddings = false
+
+[providers.nebius]
+display_name = "Nebius AI Studio"
+base_url = "https://api.studio.nebius.com/v1"
+api_key_env = "NEBIUS_API_KEY"
+
+[providers.novita]
+display_name = "Novita AI"
+base_url = "https://api.novita.ai/v3/openai"
+api_key_env = "NOVITA_API_KEY"
+
+[providers.nscale]
+display_name = "Nscale"
+base_url = "https://inference.api.nscale.com/v1"
+api_key_env = "NSCALE_API_KEY"
+embeddings = false
+
+[providers.featherless_ai]
+display_name = "Featherless AI"
+base_url = "https://api.featherless.ai/v1"
+api_key_env = "FEATHERLESS_AI_API_KEY"
+embeddings = false
+
+[providers.friendliai]
+display_name = "FriendliAI (serverless; dedicated endpoints via api_base)"
+base_url = "https://api.friendli.ai/serverless/v1"
+api_key_env = "FRIENDLI_TOKEN"
+embeddings = false
+
+[providers.github]
+display_name = "GitHub Models"
+base_url = "https://models.github.ai/inference"
+api_key_env = "GITHUB_TOKEN"
+
+[providers.moonshot]
+display_name = "Moonshot AI (Kimi)"
+base_url = "https://api.moonshot.ai/v1"
+api_key_env = "MOONSHOT_API_KEY"
+embeddings = false
+
+[providers.minimax]
+display_name = "MiniMax"
+base_url = "https://api.minimax.io/v1"
+api_key_env = "MINIMAX_API_KEY"
+embeddings = false
+
+[providers.zai]
+display_name = "Z.ai (GLM)"
+base_url = "https://api.z.ai/api/paas/v4"
+api_key_env = "ZAI_API_KEY"
+embeddings = false
+
+[providers.dashscope]
+display_name = "Alibaba Cloud Model Studio (DashScope, Qwen; international endpoint)"
+base_url = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
+api_key_env = "DASHSCOPE_API_KEY"
+
+[providers.volcengine]
+display_name = "Volcengine Ark"
+base_url = "https://ark.cn-beijing.volces.com/api/v3"
+api_key_env = "VOLCENGINE_API_KEY"
+
+[providers.baseten]
+display_name = "Baseten (Model APIs; dedicated deployments via api_base)"
+base_url = "https://inference.baseten.co/v1"
+api_key_env = "BASETEN_API_KEY"
+embeddings = false
+
+[providers.clarifai]
+display_name = "Clarifai"
+base_url = "https://api.clarifai.com/v2/ext/openai/v1"
+api_key_env = "CLARIFAI_PAT"
+embeddings = false
+
+[providers.galadriel]
+display_name = "Galadriel"
+base_url = "https://api.galadriel.com/v1"
+api_key_env = "GALADRIEL_API_KEY"
+embeddings = false
+
+[providers.predibase]
+display_name = "Predibase (api_base = https://serving.app.predibase.com/<tenant>/deployments/v2/llms/<deployment>/v1)"
+api_key_env = "PREDIBASE_API_KEY"
+embeddings = false
+
+[providers.triton]
+display_name = "NVIDIA Triton (OpenAI-compatible frontend; api_base = the server's address)"
+auth_required = false
+
+[providers.llamafile]
+display_name = "llamafile"
+base_url = "http://localhost:8080/v1"
+auth_required = false
+
+[providers.xinference]
+display_name = "Xinference"
+base_url = "http://127.0.0.1:9997/v1"
+api_key_env = "XINFERENCE_API_KEY"
+auth_required = false
+rerank = "cohere"
+
+[providers.docker_model_runner]
+display_name = "Docker Model Runner"
+base_url = "http://localhost:12434/engines/v1"
+auth_required = false
+
+[providers.lemonade]
+display_name = "Lemonade Server"
+base_url = "http://localhost:8000/api/v1"
+auth_required = false
+
+[providers.heroku]
+display_name = "Heroku Managed Inference"
+base_url = "https://us.inference.heroku.com/v1"
+api_key_env = "HEROKU_API_KEY"
+embeddings = false
+
+[providers.scaleway]
+display_name = "Scaleway Generative APIs"
+base_url = "https://api.scaleway.ai/v1"
+api_key_env = "SCW_SECRET_KEY"
+
+[providers.ovhcloud]
+display_name = "OVHcloud AI Endpoints"
+base_url = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"
+api_key_env = "OVHCLOUD_API_KEY"
+
+[providers.wandb]
+display_name = "W&B Inference"
+base_url = "https://api.inference.wandb.ai/v1"
+api_key_env = "WANDB_API_KEY"
+embeddings = false
+
+[providers.vercel_ai_gateway]
+display_name = "Vercel AI Gateway"
+base_url = "https://ai-gateway.vercel.sh/v1"
+api_key_env = "VERCEL_AI_GATEWAY_API_KEY"
+
+[providers.gradient_ai]
+display_name = "DigitalOcean Gradient AI (serverless inference)"
+base_url = "https://inference.do-ai.run/v1"
+api_key_env = "GRADIENT_AI_API_KEY"
+embeddings = false
+
+[providers.datarobot]
+display_name = "DataRobot LLM gateway (api_base for self-managed or other regions)"
+base_url = "https://app.datarobot.com/api/v2/genai/llmgw"
+api_key_env = "DATAROBOT_API_TOKEN"
+embeddings = false
+
+[providers.modelscope]
+display_name = "ModelScope API-Inference"
+base_url = "https://api-inference.modelscope.cn/v1"
+api_key_env = "MODELSCOPE_API_KEY"
+embeddings = false
+
+[providers.ai21]
+display_name = "AI21 (Jamba)"
+base_url = "https://api.ai21.com/studio/v1"
+api_key_env = "AI21_API_KEY"
+embeddings = false
+
+[providers.maritalk]
+display_name = "Maritaca AI (Sabiá)"
+base_url = "https://chat.maritaca.ai/api"
+api_key_env = "MARITALK_API_KEY"
+embeddings = false
+
+[providers.bytez]
+display_name = "Bytez"
+base_url = "https://api.bytez.com/models/v2/openai/v1"
+api_key_env = "BYTEZ_API_KEY"
+embeddings = false
+
+[providers.empower]
+display_name = "Empower"
+base_url = "https://app.empower.dev/api/v1"
+api_key_env = "EMPOWER_API_KEY"
+embeddings = false
+
+[providers.cometapi]
+display_name = "CometAPI"
+base_url = "https://api.cometapi.com/v1"
+api_key_env = "COMETAPI_KEY"
+
+[providers.aiml]
+display_name = "AI/ML API"
+base_url = "https://api.aimlapi.com/v1"
+api_key_env = "AIML_API_KEY"

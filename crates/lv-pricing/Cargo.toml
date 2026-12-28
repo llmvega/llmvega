@@ -1,0 +1,16 @@
+[package]
+name = "lv-pricing"
+description = "LLMVega price catalog and exact-decimal cost calculation"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+lv-types.workspace = true
+rust_decimal.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

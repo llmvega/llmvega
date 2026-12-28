@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "llmvega.fullname" . }}-test-ready
+  labels:
+    {{- include "llmvega.labels" . | nindent 4 }}
+    app.kubernetes.io/component: test
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  # Tried again while the Service's endpoints catch up with pods that have just become ready.
+  restartPolicy: OnFailure
+  automountServiceAccountToken: false
+  securityContext:
+    {{- toYaml .Values.podSecurityContext | nindent 4 }}
+  containers:
+    # The gateway image's own health check, run against the Service: ready means it can reach its
+    # database and serve.
+    - name: ready
+      image: {{ include "llmvega.image" (dict "image" .Values.image "root" .) }}
+      imagePullPolicy: {{ .Values.image.pullPolicy }}
+      args: ["health", "--url", "http://{{ include "llmvega.fullname" . }}:{{ .Values.gateway.port }}/readyz"]
+      securityContext:
+        {{- toYaml .Values.securityContext | nindent 8 }}
+      resources:
+        requests: {cpu: 10m, memory: 16Mi}
+        limits: {memory: 64Mi}

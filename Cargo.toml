@@ -1,0 +1,86 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "tools/mock-provider"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+rust-version = "1.85"
+# Nothing here is published to crates.io: LLMVega ships as a binary, an image and a wheel.
+publish = false
+
+[workspace.dependencies]
+lv-types = { path = "crates/lv-types" }
+lv-http = { path = "crates/lv-http" }
+lv-providers = { path = "crates/lv-providers" }
+lv-config = { path = "crates/lv-config" }
+lv-router = { path = "crates/lv-router" }
+lv-pricing = { path = "crates/lv-pricing" }
+lv-core = { path = "crates/lv-core" }
+lv-gateway = { path = "crates/lv-gateway" }
+lv-mock-provider = { path = "tools/mock-provider" }
+lv-store = { path = "crates/lv-store" }
+lv-cache = { path = "crates/lv-cache" }
+lv-observability = { path = "crates/lv-observability" }
+lv-guardrails = { path = "crates/lv-guardrails" }
+lv-secrets = { path = "crates/lv-secrets" }
+lv-py = { path = "crates/lv-py" }
+
+async-stream = "0.3"
+axum = { version = "0.8", features = ["multipart", "ws"] }
+argon2 = "0.5"
+base64 = "0.22"
+bytes = "1"
+chacha20poly1305 = "0.10"
+schemars = { version = "1", features = ["chrono04", "uuid1"] }
+chrono-tz = "0.10"
+chrono = { version = "0.4", default-features = false, features = ["clock", "serde", "std"] }
+clap = { version = "4", features = ["derive", "env"] }
+crc32fast = "1"
+futures = "0.3"
+hex = "0.4"
+hmac = "0.12"
+jsonwebtoken = "9"
+lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "tokio1", "tokio1-rustls", "rustls-native-certs", "aws-lc-rs"] }
+http = "1"
+rand = "0.9"
+redis = { version = "0.27", default-features = false, features = ["tokio-comp", "connection-manager", "script", "streams", "cluster-async", "sentinel", "tokio-rustls-comp", "tls-rustls-webpki-roots"] }
+rust_decimal = { version = "1", default-features = false, features = ["std", "serde-str"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls", "multipart"] }
+# The MCP client speaks HTTP through this newer reqwest; it uses the process's rustls provider.
+reqwest013 = { package = "reqwest", version = "0.13", default-features = false, features = ["json", "stream", "rustls-no-provider"] }
+rmcp = { version = "3.10", default-features = false }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde-saphyr = "2.2"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls-ring", "postgres", "uuid", "chrono", "json", "migrate", "macros", "rust_decimal"] }
+sha2 = "0.10"
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+toml = "0.8"
+tracing = "0.1"
+tracing-opentelemetry = "0.34"
+opentelemetry = "0.33"
+opentelemetry_sdk = "0.33"
+opentelemetry-otlp = { version = "0.33", default-features = false, features = ["trace", "http-proto", "reqwest-blocking-client", "reqwest-rustls"] }
+prometheus = { version = "0.14", default-features = false }
+pyo3 = "0.30"
+pyo3-async-runtimes = { version = "0.30", features = ["tokio-runtime"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+uuid = { version = "1", features = ["v4", "v7", "serde"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+# Password hashing is deliberately slow; unoptimized it would make the test suite crawl.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3

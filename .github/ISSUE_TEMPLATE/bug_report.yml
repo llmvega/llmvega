@@ -1,0 +1,60 @@
+name: Bug report
+description: Something in LLMVega does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problems go through the Security tab (Report a vulnerability), never here. Remove keys, tokens and other secrets from anything you paste.
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: "`llmvega --version` prints it."
+      placeholder: "0.1.0, or a commit hash"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How you run it
+      options: [Binary, Docker or Compose, Helm on Kubernetes, Terraform module (AWS or Google Cloud), Built from source, Python SDK in process]
+    validations:
+      required: true
+  - type: dropdown
+    id: storage
+    attributes:
+      label: Storage
+      options: [No database (config file only), PostgreSQL, PostgreSQL and Redis]
+    validations:
+      required: true
+  - type: input
+    id: provider
+    attributes:
+      label: Provider and model
+      placeholder: "openai / gpt-4.1, or none if no provider is involved"
+  - type: dropdown
+    id: part
+    attributes:
+      label: Part
+      options: [Gateway API, Routing, Keys and access, Spend and limits, Guardrails, Caching, Logging and metrics, Dashboard, Python SDK, CLI, Deployment, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The request, configuration (secrets removed) and provider involved.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      render: text

@@ -1,0 +1,124 @@
+# Production stack: gateway, dashboard, PostgreSQL, Valkey, Prometheus and Grafana.
+#   cp prod.env.example prod.env   # then fill it in (see the file)
+#   docker compose -f docker-compose.prod.yml --env-file prod.env up -d
+#   docker compose -f docker-compose.prod.yml --env-file prod.env exec gateway llmvega setup owner --email you@example.com
+#     (prints a link to choose the owner's password)
+# Put TLS in front of the dashboard (port 3000) and the gateway (port 4000), or give the gateway
+# `server.tls` in llmvega.prod.yaml. Prometheus and Grafana listen on this machine only.
+name: llmvega
+
+x-restart: &restart
+  restart: unless-stopped
+  logging: {driver: json-file, options: {max-size: "20m", max-file: "5"}}
+
+services:
+  postgres:
+    <<: *restart
+    # PostgreSQL 17 with pgvector, for vector stores.
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in prod.env}
+      LV_DB_PASSWORD: ${LV_DB_PASSWORD:?set LV_DB_PASSWORD in prod.env}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./postgres/init-llmvega.sh:/docker-entrypoint-initdb.d/init-llmvega.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "llmvega"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [internal]
+
+  valkey:
+    <<: *restart
+    image: valkey/valkey:8-bookworm
+    # Routing state and rate limits only: nothing here needs to survive a restart.
+    command: ["valkey-server", "--save", "", "--appendonly", "no", "--maxmemory", "512mb", "--maxmemory-policy", "volatile-lru"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [internal]
+
+  gateway:
+    <<: *restart
+    image: ${LLMVEGA_IMAGE:-llmvega:latest}
+    build: {context: ../.., dockerfile: Dockerfile, target: gateway}
+    depends_on:
+      postgres: {condition: service_healthy}
+      valkey: {condition: service_healthy}
+    env_file: [prod.env]
+    environment:
+      LV_DATABASE_URL: postgres://llmvega:${LV_DB_PASSWORD}@postgres:5432/llmvega
+    volumes:
+      - ./llmvega.prod.yaml:/etc/llmvega/llmvega.yaml:ro
+      - gateway:/var/lib/llmvega
+    ports: ["4000:4000"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks:
+      internal: {ipv4_address: 172.28.0.20}
+
+  dashboard:
+    <<: *restart
+    image: ${LLMVEGA_DASHBOARD_IMAGE:-llmvega-dashboard:latest}
+    build: {context: ../.., dockerfile: dashboard/Dockerfile}
+    depends_on:
+      gateway: {condition: service_healthy}
+    environment:
+      LLMVEGA_API_URL: http://gateway:4000
+    ports: ["3000:3000"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks:
+      # The gateway believes the browser addresses the dashboard passes on from this address only
+      # (server.trusted_proxies in llmvega.prod.yaml).
+      internal: {ipv4_address: 172.28.0.10}
+
+  prometheus:
+    <<: *restart
+    image: prom/prometheus:v3.5.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=30d"]
+    secrets: [metrics_token]
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus:/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+    networks: [internal]
+
+  grafana:
+    <<: *restart
+    image: grafana/grafana:12.1.0
+    depends_on: [prometheus]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in prod.env}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana:/var/lib/grafana
+    ports: ["127.0.0.1:3001:3000"]
+    networks: [internal]
+
+secrets:
+  metrics_token:
+    environment: LV_METRICS_TOKEN
+
+networks:
+  internal:
+    ipam:
+      config: [{subnet: 172.28.0.0/24}]
+
+volumes:
+  postgres:
+  gateway:
+  prometheus:
+  grafana:

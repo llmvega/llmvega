@@ -1,0 +1,19 @@
+# Local development stack: the gateway in front of the deterministic mock provider, and the dashboard.
+#   docker compose -f docker-compose.dev.yml up --build
+# Then open http://localhost:3000 and sign in with the master key below.
+services:
+  mock-provider:
+    build: {context: ../.., dockerfile: Dockerfile, target: mock-provider}
+    environment: {MOCK_PORT: "9999", MOCK_API_KEY: mock-key}
+  gateway:
+    build: {context: ../.., dockerfile: Dockerfile, target: gateway}
+    depends_on: [mock-provider]
+    ports: ["4000:4000"]
+    environment: {LV_MASTER_KEY: sk-dev-master-key-change-me}
+    volumes: ["./llmvega.dev.yaml:/etc/llmvega/llmvega.yaml:ro"]
+  dashboard:
+    build: {context: ../.., dockerfile: dashboard/Dockerfile}
+    depends_on:
+      gateway: {condition: service_healthy}
+    ports: ["3000:3000"]
+    environment: {LLMVEGA_API_URL: "http://gateway:4000"}

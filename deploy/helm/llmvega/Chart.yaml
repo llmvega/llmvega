@@ -1,0 +1,10 @@
+apiVersion: v2
+name: llmvega
+description: An OpenAI-compatible gateway in front of many model providers, with its dashboard.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.27.0-0"
+annotations:
+  artifacthub.io/license: Apache-2.0
+keywords: [llm, gateway, openai]

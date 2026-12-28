@@ -1,0 +1,40 @@
+# A configuration in another gateway's common `model_list` format, as `llmvega import` reads it.
+# In your own file the mapping beside `model_name` is named after that gateway; any key ending in
+# `_params` is read the same way.
+#
+#   llmvega import examples/migrate/other-gateway.yaml -o llmvega.yaml
+#   llmvega check -c llmvega.yaml
+#
+# The result is printed or written, and whatever has no equivalent in LLMVega is listed with what to
+# do instead. Values written `os.environ/NAME` become `${env:NAME}`.
+model_list:
+  - model_name: gpt-4o
+    gateway_params:
+      model: openai/gpt-4o
+      api_key: os.environ/OPENAI_API_KEY
+      rpm: 500
+  - model_name: gpt-4o
+    gateway_params:
+      model: azure/gpt-4o-prod
+      api_base: https://example-resource.openai.azure.com
+      api_key: os.environ/AZURE_API_KEY
+      api_version: "2024-10-21"
+  - model_name: claude
+    gateway_params:
+      model: anthropic/claude-sonnet-4-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+  - model_name: embeddings
+    gateway_params:
+      model: openai/text-embedding-3-small
+      api_key: os.environ/OPENAI_API_KEY
+    model_info:
+      mode: embedding
+
+router_settings:
+  routing_strategy: least-busy
+  num_retries: 2
+  fallbacks:
+    - gpt-4o: [claude]
+
+general_settings:
+  master_key: os.environ/GATEWAY_MASTER_KEY

@@ -1,0 +1,23 @@
+name: Feature request
+description: Something LLMVega should do.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [FEATURES.md](https://github.com/llmvega/llmvega/blob/main/FEATURES.md) lists what LLMVega does today and what is known not to be built yet.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do, and what stops you today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would solve it
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you have tried instead

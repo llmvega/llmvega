@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "llmvega.fullname" . }}
+  labels:
+    {{- include "llmvega.labels" . | nindent 4 }}
+data:
+  llmvega.yaml: |
+    {{- include "llmvega.config" . | nindent 4 }}
+{{- if and (not .Values.secret.existingSecret) .Values.secret.values }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ include "llmvega.fullname" . }}
+  labels:
+    {{- include "llmvega.labels" . | nindent 4 }}
+type: Opaque
+stringData:
+  {{- range $name, $value := .Values.secret.values }}
+  {{ $name }}: {{ $value | toString | quote }}
+  {{- end }}
+{{- end }}
