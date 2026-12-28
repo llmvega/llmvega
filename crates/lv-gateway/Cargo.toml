@@ -17,7 +17,7 @@ lv-http.workspace = true
 argon2.workspace = true
 # The realtime relay's connection to the provider, at the versions reqwest already uses.
 tokio-rustls = { version = "0.26", default-features = false }
-tokio-tungstenite = "0.26"
+tokio-tungstenite = "0.29"
 webpki-roots = "1"
 base64.workspace = true
 hex.workspace = true
