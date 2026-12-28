@@ -58,6 +58,10 @@
   "overrides": {
     "next": {
       "postcss": "8.5.29"
-    }
+    },
+    "es-toolkit": "1.53.1",
+    "cross-spawn": "7.1.1",
+    "minimatch@11": "11.0.10",
+    "parse5": "8.1.1"
   }
 }
