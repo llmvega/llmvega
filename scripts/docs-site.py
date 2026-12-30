@@ -170,6 +170,13 @@ def main():
     assets = ROOT / "scripts" / "docs-site"
     for name in ("site.css", "site.js", "favicon.svg"):
         (out / name).write_text((assets / name).read_text())
+    site = "https://docs.llmvega.com/"
+    urls = "".join(f"  <url><loc>{site}{entry['u']}</loc></url>\n" for entry in index)
+    (out / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'
+    )
+    (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {site}sitemap.xml\n")
     (out / "CNAME").write_text("docs.llmvega.com\n")
     (out / ".nojekyll").write_text("")
 
