@@ -99,6 +99,21 @@ def build_page(src, auth):
     return title, body, toc
 
 
+def summary(title, body):
+    """The page's first paragraph as plain text, cut to about 155 characters, for search results."""
+    first = re.search(r"<p>(.*?)</p>", body, re.S)
+    text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", first.group(1)))).strip() if first else ""
+    if not text:
+        return f"LLMVega documentation: {title}."
+    if len(text) > 155:
+        text = text[:152].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+    return text
+
+
+def canonical_url(src):
+    return f"{SITE}/{'' if src == 'README.md' else out_name(src)}"
+
+
 def page_html(src, title, body, toc, nav, depth):
     up = "../" * depth
     nav_html = []
@@ -114,15 +129,23 @@ def page_html(src, title, body, toc, nav, depth):
         f'<li class="l{lvl}"><a href="#{a}">{html.escape(t)}</a></li>' for lvl, t, a in toc)
     toc_block = f'<nav class="toc" aria-label="On this page"><p class="nav-head">On this page</p><ul>{toc_html}</ul></nav>' if toc else ""
     page_title = "LLMVega docs" if src == "README.md" else f"{title} · LLMVega docs"
-    canonical = f"{SITE}/{'' if src == 'README.md' else out_name(src)}"
+    canonical = canonical_url(src)
+    desc = html.escape(summary(title, body))
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(page_title)}</title>
-<meta name="description" content="LLMVega documentation: {html.escape(title)}.">
+<meta name="description" content="{desc}">
 <link rel="canonical" href="{canonical}">
+<meta property="og:title" content="{html.escape(page_title)}">
+<meta property="og:description" content="{desc}">
+<meta property="og:url" content="{canonical}">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="LLMVega docs">
+<meta property="og:image" content="https://llmvega.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{up}favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{up}site.css">
 </head>
@@ -171,7 +194,7 @@ def main():
     for name in ("site.css", "site.js", "favicon.svg"):
         (out / name).write_text((assets / name).read_text())
     site = "https://docs.llmvega.com/"
-    urls = "".join(f"  <url><loc>{site}{entry['u']}</loc></url>\n" for entry in index)
+    urls = "".join(f"  <url><loc>{canonical_url(src)}</loc></url>\n" for src in pages)
     (out / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'
