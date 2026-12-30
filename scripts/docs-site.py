@@ -161,12 +161,13 @@ def page_html(src, title, body, toc, nav, depth):
   <nav id="side" class="side" aria-label="Guide">{''.join(nav_html)}</nav>
   <main class="doc">
     {body}
-    <p class="edit"><a href="{BLOB}guide/{src}">Edit this page on GitHub</a></p>
+    <p class="edit"><a href="{BLOB}guide/{src}">Edit this page on GitHub</a> · <a href="https://llmvega.com/privacy.html">Privacy</a> · <a href="#" onclick="return lvCookieSettings()">Cookie settings</a></p>
   </main>
   {toc_block}
 </div>
 <script>window.SITE_ROOT = "{up}";</script>
 <script src="{up}site.js" defer></script>
+<script src="https://llmvega.com/consent.js" defer></script>
 </body>
 </html>
 """
