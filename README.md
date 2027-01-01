@@ -14,7 +14,7 @@ with keys, routing, budgets, guardrails and a dashboard, on your own servers.
 [![CI](https://github.com/llmvega/llmvega-gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/llmvega/llmvega-gateway/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/llmvega/llmvega-gateway?color=3b4cca)](https://github.com/llmvega/llmvega-gateway/releases/latest)
 [![PyPI](https://img.shields.io/pypi/v/llmvega?color=3b4cca&label=pypi)](https://pypi.org/project/llmvega/)
-[![Python](https://img.shields.io/pypi/pyversions/llmvega)](https://pypi.org/project/llmvega/)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-3b4cca)](https://pypi.org/project/llmvega/)
 [![License](https://img.shields.io/github/license/llmvega/llmvega-gateway)](LICENSE)
 [![Built with Rust](https://img.shields.io/badge/built_with-Rust-dea584?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 
