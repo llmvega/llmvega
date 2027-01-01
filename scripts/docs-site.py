@@ -151,7 +151,7 @@ def page_html(src, title, body, toc, nav, depth):
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="{up}index.html"><span class="mark" aria-hidden="true">V</span>LLMVega Gateway <span>docs</span></a>
+  <a class="brand" href="{up}index.html"><img class="mark" src="{up}favicon.svg" alt="" width="28" height="28">LLMVega Gateway <span>docs</span></a>
   <input id="search" type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off">
   <nav class="links"><a href="https://gateway.llmvega.com">Home</a><a href="https://github.com/{REPO}">GitHub</a></nav>
   <button class="menu" aria-controls="side" aria-expanded="false">Menu</button>

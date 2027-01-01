@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { api, data } from "@/lib/api/client";
-import { brandingVariables, brandName, type Branding } from "@/lib/branding";
+import { brandingVariables, brandName, DEFAULT_NAME, type Branding } from "@/lib/branding";
 import { cn } from "@/lib/utils";
 
 /** The sign-in options, which carry the branding, so they are read before anyone signs in. */
@@ -26,6 +26,8 @@ export function BrandMark({ size = "sm", className }: { size?: "sm" | "lg"; clas
         // A data: URL the gateway has checked is a PNG, JPEG or WebP image; next/image adds nothing here.
         // eslint-disable-next-line @next/next/no-img-element
         <img src={branding.logo} alt="" className={cn(box, "shrink-0 rounded-md object-contain")} />
+      ) : name === DEFAULT_NAME ? (
+        <LLMVegaMark className={cn(box, "shrink-0")} />
       ) : (
         <span aria-hidden className={cn(box, "grid shrink-0 place-items-center rounded-md bg-primary text-primary-foreground")}>
           {name.slice(0, 1).toUpperCase()}
@@ -33,6 +35,17 @@ export function BrandMark({ size = "sm", className }: { size?: "sm" | "lg"; clas
       )}
       <span className="truncate">{name}</span>
     </span>
+  );
+}
+
+/** LLMVega's own mark, for the default look: a V with a star. Flat colours, so copies on one page need no ids. */
+function LLMVegaMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 512 512" aria-hidden className={className}>
+      <rect width="512" height="512" rx="112" fill="#2b38a8" />
+      <path d="M112 150 L224 396 L330 196" fill="none" stroke="#fff" strokeWidth="72" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M366,76 L385,129 L442,131 L397,166 L413,221 L366,189 L319,221 L335,166 L290,131 L347,129 Z" fill="#ffbf3c" stroke="#ffbf3c" strokeWidth="14" strokeLinejoin="round" />
+    </svg>
   );
 }
 

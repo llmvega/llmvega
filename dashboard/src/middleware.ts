@@ -36,5 +36,5 @@ export function middleware(request: NextRequest) {
 export const config = {
   // Pages only: not the gateway's routes passed through (they keep the request as it came), nor
   // built files.
-  matcher: ["/((?!admin/v1|auth/|v1/|public/|_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!admin/v1|auth/|v1/|public/|_next/static|_next/image|favicon.ico|icon.svg).*)"],
 };
