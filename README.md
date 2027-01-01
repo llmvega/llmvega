@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/logo.svg" width="72" height="72" alt="LLMVega">
+<img src="docs/assets/logo.svg" width="120" height="120" alt="LLMVega Gateway: a smiling star with models orbiting it">
 
 # LLMVega Gateway
 

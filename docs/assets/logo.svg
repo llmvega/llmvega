@@ -1,4 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="LLMVega">
-  <rect width="96" height="96" rx="22" fill="#3b4cca"/>
-  <path d="M27 28 L48 70 L69 28" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="LLMVega Gateway">
+  <defs>
+    <radialGradient id="bg" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#5a6cf0"/><stop offset="1" stop-color="#2b38a8"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#ffb938"/></linearGradient>
+    <clipPath id="front"><rect x="0" y="270" width="512" height="242"/></clipPath>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="120" fill="url(#bg)" stroke="#1d2156" stroke-width="14"/>
+  <!-- sparkles -->
+  <g fill="#fff">
+    <path d="M96 118 l8 20 20 8 -20 8 -8 20 -8 -20 -20 -8 20 -8z"/>
+    <path d="M412 92 l6 14 14 6 -14 6 -6 14 -6 -14 -14 -6 14 -6z"/>
+    <circle cx="420" cy="420" r="7"/><circle cx="88" cy="400" r="5"/><circle cx="150" cy="70" r="4"/>
+  </g>
+  <!-- orbit, back half -->
+  <ellipse cx="256" cy="290" rx="210" ry="62" fill="none" stroke="#a9b3ff" stroke-width="12" transform="rotate(-14 256 290)" opacity=".9"/>
+  <!-- the star: a thick round stroke of the outline colour under the fill gives cartoon edges and soft corners -->
+  <path d="M256.0,120.0 L301.8,206.9 L398.7,223.6 L330.2,294.1 L344.2,391.4 L256.0,348.0 L167.8,391.4 L181.8,294.1 L113.3,223.6 L210.2,206.9 Z" fill="#1d2156" stroke="#1d2156" stroke-width="58" stroke-linejoin="round"/>
+  <path d="M256.0,120.0 L301.8,206.9 L398.7,223.6 L330.2,294.1 L344.2,391.4 L256.0,348.0 L167.8,391.4 L181.8,294.1 L113.3,223.6 L210.2,206.9 Z" fill="url(#gold)" stroke="url(#gold)" stroke-width="34" stroke-linejoin="round"/>
+  <!-- shine -->
+  <path d="M196 178 q20 -34 48 -46" fill="none" stroke="#fff6c8" stroke-width="14" stroke-linecap="round"/>
+  <!-- face -->
+  <g>
+    <ellipse cx="216" cy="268" rx="20" ry="26" fill="#1d2156"/><ellipse cx="296" cy="268" rx="20" ry="26" fill="#1d2156"/>
+    <circle cx="223" cy="258" r="8" fill="#fff"/><circle cx="303" cy="258" r="8" fill="#fff"/>
+    <ellipse cx="184" cy="306" rx="18" ry="11" fill="#ff8a7a" opacity=".75"/><ellipse cx="328" cy="306" rx="18" ry="11" fill="#ff8a7a" opacity=".75"/>
+    <path d="M226 312 q30 30 60 0" fill="#c2413a" stroke="#1d2156" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- orbit, front half, with three little models riding on it -->
+  <g clip-path="url(#front)">
+    <ellipse cx="256" cy="290" rx="210" ry="62" fill="none" stroke="#dfe3ff" stroke-width="12" transform="rotate(-14 256 290)"/>
+  </g>
+  <g stroke="#1d2156" stroke-width="7">
+    <circle cx="70" cy="352" r="20" fill="#5fd39b"/>
+    <circle cx="452" cy="232" r="17" fill="#ff9e8e"/>
+    <circle cx="330" cy="372" r="15" fill="#8be0ff"/>
+  </g>
 </svg>
