@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds docs.llmvega.com from the guide (guide/*.md): one HTML page per guide page, with the
+"""Builds docs.gateway.llmvega.com from the guide (guide/*.md): one HTML page per guide page, with the
 guide's order as the menu, a table of contents per page and a search over every heading.
 
 The Markdown is rendered by GitHub's Markdown API, so a page looks as it does on GitHub; it needs a
@@ -15,10 +15,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 GUIDE = ROOT / "guide"
-REPO = "llmvega/llmvega"
+REPO = "llmvega/llmvega-gateway"
 BLOB = f"https://github.com/{REPO}/blob/main/"
 TREE = f"https://github.com/{REPO}/tree/main/"
-SITE = "https://docs.llmvega.com"
+SITE = "https://docs.gateway.llmvega.com"
 
 # The menu: the guide's own order (guide/README.md).
 SECTIONS = [
@@ -104,7 +104,7 @@ def summary(title, body):
     first = re.search(r"<p>(.*?)</p>", body, re.S)
     text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", first.group(1)))).strip() if first else ""
     if not text:
-        return f"LLMVega documentation: {title}."
+        return f"LLMVega Gateway documentation: {title}."
     if len(text) > 155:
         text = text[:152].rsplit(" ", 1)[0].rstrip(",;:") + "…"
     return text
@@ -128,7 +128,7 @@ def page_html(src, title, body, toc, nav, depth):
     toc_html = "".join(
         f'<li class="l{lvl}"><a href="#{a}">{html.escape(t)}</a></li>' for lvl, t, a in toc)
     toc_block = f'<nav class="toc" aria-label="On this page"><p class="nav-head">On this page</p><ul>{toc_html}</ul></nav>' if toc else ""
-    page_title = "LLMVega docs" if src == "README.md" else f"{title} · LLMVega docs"
+    page_title = "LLMVega Gateway docs" if src == "README.md" else f"{title} · LLMVega Gateway docs"
     canonical = canonical_url(src)
     desc = html.escape(summary(title, body))
     return f"""<!DOCTYPE html>
@@ -143,17 +143,17 @@ def page_html(src, title, body, toc, nav, depth):
 <meta property="og:description" content="{desc}">
 <meta property="og:url" content="{canonical}">
 <meta property="og:type" content="article">
-<meta property="og:site_name" content="LLMVega docs">
-<meta property="og:image" content="https://llmvega.com/og.png">
+<meta property="og:site_name" content="LLMVega Gateway docs">
+<meta property="og:image" content="https://gateway.llmvega.com/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{up}favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{up}site.css">
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="{up}index.html"><span class="mark" aria-hidden="true">V</span>LLMVega <span>docs</span></a>
+  <a class="brand" href="{up}index.html"><span class="mark" aria-hidden="true">V</span>LLMVega Gateway <span>docs</span></a>
   <input id="search" type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off">
-  <nav class="links"><a href="https://llmvega.com">Home</a><a href="https://github.com/{REPO}">GitHub</a></nav>
+  <nav class="links"><a href="https://gateway.llmvega.com">Home</a><a href="https://github.com/{REPO}">GitHub</a></nav>
   <button class="menu" aria-controls="side" aria-expanded="false">Menu</button>
 </header>
 <div id="results" hidden></div>
@@ -194,14 +194,14 @@ def main():
     assets = ROOT / "scripts" / "docs-site"
     for name in ("site.css", "site.js", "favicon.svg"):
         (out / name).write_text((assets / name).read_text())
-    site = "https://docs.llmvega.com/"
+    site = "https://docs.gateway.llmvega.com/"
     urls = "".join(f"  <url><loc>{canonical_url(src)}</loc></url>\n" for src in pages)
     (out / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'
     )
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {site}sitemap.xml\n")
-    (out / "CNAME").write_text("docs.llmvega.com\n")
+    (out / "CNAME").write_text("docs.gateway.llmvega.com\n")
     (out / ".nojekyll").write_text("")
 
 

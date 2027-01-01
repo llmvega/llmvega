@@ -1,6 +1,6 @@
-# LLMVega
+# LLMVega Gateway
 
-[Website](https://llmvega.com) · [Documentation](https://docs.llmvega.com) · [Releases](https://github.com/llmvega/llmvega/releases)
+[Website](https://gateway.llmvega.com) · [Documentation](https://docs.gateway.llmvega.com) · [Releases](https://github.com/llmvega/llmvega-gateway/releases)
 
 LLMVega is an LLM gateway you run yourself. One OpenAI-compatible endpoint (plus Anthropic- and
 Gemini-compatible ones) in front of many model providers, with routing and fallbacks, virtual keys,

@@ -29,7 +29,7 @@ pepper and secrets key, a restored database's keys and stored secrets cannot be 
 
 ```hcl
 module "llmvega" {
-  source = "github.com/llmvega/llmvega//deploy/terraform/aws?ref=v0.1.0"
+  source = "github.com/llmvega/llmvega-gateway//deploy/terraform/aws?ref=v0.1.0"
 
   vpc_id             = module.vpc.vpc_id
   private_subnet_ids = module.vpc.private_subnets # with a NAT gateway: providers are on the internet
@@ -57,7 +57,7 @@ access with `task_role_policy_arns`.
 
 ```hcl
 module "llmvega" {
-  source = "github.com/llmvega/llmvega//deploy/terraform/gcp?ref=v0.1.0"
+  source = "github.com/llmvega/llmvega-gateway//deploy/terraform/gcp?ref=v0.1.0"
 
   project_id      = "my-project"
   region          = "europe-west2"

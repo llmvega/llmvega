@@ -1,7 +1,7 @@
 # Features
 
 What LLMVega does, by area. Everything listed is built and covered by tests in this repository;
-the [guide](guide/) ([docs.llmvega.com](https://docs.llmvega.com)) explains how to use each part.
+the [guide](guide/) ([docs.gateway.llmvega.com](https://docs.gateway.llmvega.com)) explains how to use each part.
 
 **How it is tested.** Each feature has Rust tests (against PostgreSQL and Redis where it stores
 anything), and the API is checked with the official OpenAI, Anthropic and Google SDKs. Providers are

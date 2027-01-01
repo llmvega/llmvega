@@ -13,7 +13,8 @@
 #     --certificate-identity-regexp '^https://github.com/OWNER/llmvega/' \
 #     --certificate-oidc-issuer https://token.actions.githubusercontent.com
 #
-# Images and the chart are named after the repository (ghcr.io/OWNER/REPO, -dashboard, /charts), so
+# Images and the chart are named after the repository (ghcr.io/OWNER/REPO, -dashboard, /charts;
+# llmvega/llmvega-gateway keeps its earlier name, ghcr.io/llmvega/llmvega), so
 # a private copy used to rehearse a release publishes beside the real ones, not over them. A private
 # repository sends the Python package to TestPyPI instead of PyPI.
 #
@@ -51,7 +52,10 @@ jobs:
           version=${GITHUB_REF_NAME#v}
           scripts/release-check.sh "$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "images=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          repo="${GITHUB_REPOSITORY,,}"
+          # The real repository was renamed from llmvega/llmvega; its images keep that name.
+          [ "$repo" = llmvega/llmvega-gateway ] && repo=llmvega/llmvega
+          echo "images=ghcr.io/$repo" >> "$GITHUB_OUTPUT"
 
   binaries:
     name: Binary (${{ matrix.target }})

@@ -1,4 +1,4 @@
-/* docs.llmvega.com: readable first; light and dark follow the system. */
+/* docs.gateway.llmvega.com: readable first; light and dark follow the system. */
 :root {
   color-scheme: light dark;
   --bg: light-dark(#ffffff, #0d1017);

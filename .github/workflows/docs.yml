@@ -1,4 +1,4 @@
-# docs.llmvega.com: built from guide/ by scripts/docs-site.py and served by GitHub Pages, on every
+# docs.gateway.llmvega.com: built from guide/ by scripts/docs-site.py and served by GitHub Pages, on every
 # push to main that changes the guide or the site's own files.
 name: docs
 

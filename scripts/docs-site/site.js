@@ -1,4 +1,4 @@
-// docs.llmvega.com: the mobile menu, and a search over every page's title and headings.
+// docs.gateway.llmvega.com: the mobile menu, and a search over every page's title and headings.
 (() => {
   const root = window.SITE_ROOT || "";
   const side = document.getElementById("side");

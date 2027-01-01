@@ -1,11 +1,11 @@
 blank_issues_enabled: false
 contact_links:
   - name: Report a security vulnerability
-    url: https://github.com/llmvega/llmvega/security/advisories/new
+    url: https://github.com/llmvega/llmvega-gateway/security/advisories/new
     about: Report it privately through the Security tab, never in a public issue.
   - name: How do I…?
-    url: https://github.com/llmvega/llmvega/tree/main/guide
+    url: https://github.com/llmvega/llmvega-gateway/tree/main/guide
     about: The guide covers setup, providers, routing, keys, spend limits and deployment.
   - name: Something fails and you are not sure why
-    url: https://github.com/llmvega/llmvega/blob/main/guide/troubleshooting.md
+    url: https://github.com/llmvega/llmvega-gateway/blob/main/guide/troubleshooting.md
     about: Common errors, what each error code means, and what to check first.
