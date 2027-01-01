@@ -175,7 +175,7 @@ The full list, with what each supports, is on the [providers page](https://docs.
 
 ## Running it in production
 
-| | |
+| Where | How |
 |---|---|
 | 🐳 **Docker Compose** | [`deploy/compose`](deploy/compose): the gateway, dashboard, PostgreSQL, Valkey, Prometheus and Grafana on one machine |
 | ☸️ **Kubernetes** | The Helm chart in [`deploy/helm/llmvega`](deploy/helm/llmvega) |
@@ -190,7 +190,7 @@ alerts to watch, a runbook for each alert, and how to scale. Releases are signed
 
 ## Documentation
 
-| | |
+| Page | What it covers |
 |---|---|
 | [Getting started](https://docs.gateway.llmvega.com/getting-started.html) | From nothing to a key for an application and a fallback between providers |
 | [Concepts](https://docs.gateway.llmvega.com/concepts.html) | Model groups, keys, teams, budgets and how a request is handled |
