@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<!-- The README's diagram (how-it-works.png). Render at 2x with:
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --disable-gpu --hide-scrollbars \
+    --force-device-scale-factor=2 --window-size=1200,520 --screenshot=how-it-works.png how-it-works.html -->
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1200px;height:520px;overflow:hidden}
+body{background:#0b0e15;color:#e8ebf4;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;grid-template-columns:250px 1fr 250px;gap:0;align-items:center;padding:40px 44px;box-sizing:border-box}
+.col{display:flex;flex-direction:column;gap:12px}
+.col h3{margin:0 0 4px;font-size:15px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#7d879e}
+.chip{border:1px solid #2a3350;background:#121724;border-radius:10px;padding:11px 14px;font-size:17px}
+.chip small{display:block;color:#7d879e;font-size:13px;margin-top:2px}
+.mid{position:relative;margin:0 46px;height:440px;display:flex;align-items:center}
+.gw{width:100%;border:2px solid #3b4cca;background:linear-gradient(180deg,#151b3a,#10142a);border-radius:18px;padding:22px 24px;box-shadow:0 0 60px rgb(59 76 202 / .35)}
+.gw .t{display:flex;align-items:center;gap:12px;font-weight:700;font-size:24px;margin-bottom:6px}
+.gw .t i{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:#3b4cca;font-style:normal;font-size:21px}
+.gw .s{color:#9aa3b8;font-size:15px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.grid div{background:#0b0e15;border:1px solid #2a3350;border-radius:9px;padding:9px 11px;font-size:15px}
+.grid div b{color:#8b98ff;font-weight:600}
+.store{display:flex;gap:10px;margin-top:14px;font-size:13.5px;color:#9aa3b8}
+.store span{border:1px dashed #2a3350;border-radius:8px;padding:5px 10px}
+.arrow{position:absolute;top:50%;height:2px;width:46px;background:#3b4cca}
+.arrow.l{left:-46px}.arrow.r{right:-46px}
+.arrow::after{content:"";position:absolute;right:-1px;top:-5px;border:6px solid transparent;border-left:8px solid #3b4cca}
+</style></head><body>
+<div class="col">
+  <h3>Your apps</h3>
+  <div class="chip">OpenAI SDK<small>Python, JS, any language</small></div>
+  <div class="chip">Anthropic SDK</div>
+  <div class="chip">Google Gen AI SDK</div>
+  <div class="chip">LLMVega SDK and CLI</div>
+  <div class="chip">curl, agents, MCP clients</div>
+</div>
+<div class="mid">
+  <div class="arrow l"></div>
+  <div class="gw">
+    <div class="t"><i>V</i>LLMVega Gateway</div>
+    <div class="s">One endpoint. One Rust binary on your servers.</div>
+    <div class="grid">
+      <div><b>Keys</b> teams, roles, SSO</div>
+      <div><b>Routing</b> fallbacks, retries</div>
+      <div><b>Budgets</b> and rate limits</div>
+      <div><b>Cost</b> for every request</div>
+      <div><b>Guardrails</b> PII, secrets, yours</div>
+      <div><b>Cache</b> and request logs</div>
+      <div><b>MCP</b> gateway</div>
+      <div><b>Dashboard</b> and metrics</div>
+    </div>
+    <div class="store"><span>PostgreSQL</span><span>Redis (optional)</span><span>OpenTelemetry, Prometheus</span></div>
+  </div>
+  <div class="arrow r"></div>
+</div>
+<div class="col">
+  <h3>80+ providers</h3>
+  <div class="chip">OpenAI · Azure OpenAI</div>
+  <div class="chip">Anthropic</div>
+  <div class="chip">Bedrock · Vertex AI · Gemini</div>
+  <div class="chip">Mistral · Groq · Together</div>
+  <div class="chip">Ollama · vLLM · your own</div>
+</div>
+</body></html>
