@@ -20,7 +20,9 @@ with keys, routing, budgets, guardrails and a dashboard, on your own servers.
 
 <br>
 
-<img src="docs/assets/how-it-works.png" width="900" alt="Apps using the OpenAI, Anthropic and Google SDKs call LLMVega Gateway, which handles keys, routing, budgets, cost, guardrails, caching, logs, MCP and a dashboard, and forwards to 80+ providers such as OpenAI, Anthropic, Bedrock, Vertex AI, Mistral and Ollama.">
+<img src="docs/assets/dashboard.png" width="900" alt="The LLMVega Gateway dashboard: spend per day broken down by team, the request log searched for what was said, the teams and the virtual keys.">
+
+<sub>The dashboard, with two weeks of sample traffic.</sub>
 
 </div>
 
@@ -34,6 +36,10 @@ can search.
 - **Drop-in.** The OpenAI, Anthropic and Gemini APIs, so the official SDKs work unchanged: change the base URL.
 - **Fast and small.** 0.09 ms added to a call and about 25,000 requests a second from one process, in 13–36 MB of memory ([how we measured](https://gateway.llmvega.com/blog/gateway-overhead.html)).
 - **Yours.** One binary and PostgreSQL on your own servers. Apache-2.0, and it sends nothing about its use to anyone.
+
+<p align="center">
+<img src="docs/assets/how-it-works.png" width="900" alt="Apps using the OpenAI, Anthropic and Google SDKs call LLMVega Gateway, which handles keys, routing, budgets, cost, guardrails, caching, logs, MCP and a dashboard, and forwards to 80+ providers such as OpenAI, Anthropic, Bedrock, Vertex AI, Mistral and Ollama.">
+</p>
 
 > [!NOTE]
 > **0.1, the first release.** Everything below is built and tested. OpenAI and Anthropic have been
