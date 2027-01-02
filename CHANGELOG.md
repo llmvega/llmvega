@@ -3,6 +3,11 @@
 Every release's changes, newest first. Versions follow [semantic versioning](https://semver.org);
 [COMPATIBILITY.md](COMPATIBILITY.md) says what counts as a breaking change and how upgrades work.
 
+## Unreleased
+
+- Datadog exports add `cost_amount`, the request's cost as a number, so a measure facet can sum and
+  graph it. `cost` stays the exact decimal string.
+
 ## 0.1.0 — 2026-12-28
 
 The first release.

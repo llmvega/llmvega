@@ -346,6 +346,11 @@ pub fn datadog_entries(events: &[LogEvent], service: &str, tags: &[String]) -> V
                 );
                 fields.insert("status".into(), json!(if e.error.is_some() { "error" } else { "info" }));
                 fields.insert("outcome".into(), json!(e.status));
+                // `cost` stays a decimal string, as in every other destination; this copy is a
+                // number, so a measure facet on it can be summed and graphed.
+                if let Some(amount) = cost_of(e) {
+                    fields.insert("cost_amount".into(), json!(amount));
+                }
             }
             entry
         })
@@ -447,6 +452,11 @@ mod tests {
         assert_eq!(entry["request_id"], e.request_id.to_string());
         assert_eq!(entry["usage"]["total_tokens"], 17);
         assert_eq!(entry["status"], "info");
+        assert_eq!(entry["cost"], "0.0042", "the exact cost stays as it is");
+        assert_eq!(entry["cost_amount"], 0.0042, "and a number can be graphed");
+        let mut free = sample();
+        free.cost = None;
+        assert!(datadog_entries(&[free], "gateway", &[])[0].get("cost_amount").is_none());
     }
 
     #[test]

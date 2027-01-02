@@ -73,14 +73,15 @@ Each entry looks like this in the Log Explorer:
 |---|---|
 | `@model.requested`, `@model.upstream`, `@model.provider`, `@model.deployment` | The model asked for, the one the provider ran, and where it went |
 | `@usage.prompt_tokens`, `@usage.completion_tokens`, `@usage.total_tokens` | Tokens, with cached and reasoning tokens alongside |
-| `@cost`, `@cost_breakdown` | What the gateway charged, as a decimal string to keep its precision |
+| `@cost_amount` | What the gateway charged, as a number you can sum and graph (after 0.1.0) |
+| `@cost`, `@cost_breakdown` | The same cost as an exact decimal string, and its parts |
 | `@duration_ms` | How long the request took |
 | `@outcome`, `@http_status`, `@attempts`, `@fallbacks`, `@cache.hit` | How it went |
 | `@attribution.end_user`, `@attribution.session_id`, `@attribution.tags` | Who it was for |
 | `@request_id` | The id to look the request up by in LLMVega |
 
-To graph tokens or durations, create a measure facet on the attribute, such as `@usage.total_tokens`
-or `@duration_ms`.
+To graph cost, tokens or durations, create a measure facet on the attribute, such as `@cost_amount`,
+`@usage.total_tokens` or `@duration_ms`.
 
 Entries are sent in batches of up to 1,000 and retried if Datadog is unreachable.
 
