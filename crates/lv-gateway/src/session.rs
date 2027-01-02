@@ -58,7 +58,7 @@ fn hash_now(password: &str) -> String {
 }
 
 /// Hashing is slow on purpose, so it runs off the async threads, a few at a time.
-async fn hash_password(state: &AppState, password: String) -> Result<String, Problem> {
+pub(crate) async fn hash_password(state: &AppState, password: String) -> Result<String, Problem> {
     let _permit = state.hash_gate.acquire().await.map_err(|_| Problem::internal())?;
     tokio::task::spawn_blocking(move || hash_now(&password)).await.map_err(|_| Problem::internal())
 }

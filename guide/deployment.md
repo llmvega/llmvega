@@ -49,6 +49,45 @@ The chart's README has a `my-values.yaml` to start from. Elsewhere, run `llmvega
 `LV_CONFIG` naming the configuration (a file, or an `s3://` or `gs://` address), and
 `llmvega health` as the container's health check, since the image has no shell.
 
+## The image with no file of your own
+
+The gateway image has a built-in configuration at `/etc/llmvega/llmvega.yaml`
+([`deploy/container/llmvega.yaml`](../deploy/container/llmvega.yaml)) that takes everything from
+the environment. You add models and provider keys from the dashboard, so the image needs only
+PostgreSQL and these variables:
+
+| Variable | What it is |
+|---|---|
+| `LV_DATABASE_URL` | PostgreSQL, such as `postgres://llmvega:password@postgres:5432/llmvega` |
+| `LV_MASTER_KEY` | The key with every permission: `sk-` and 32 or more random characters |
+| `LV_KEY_PEPPER` | 64 random hex characters (`openssl rand -hex 32`). Never change it |
+| `LV_SECRETS_KEY` | 64 random hex characters. It encrypts provider keys added in the dashboard |
+| `LV_OWNER_EMAIL` | Optional. It makes the first owner at start, so you can sign in to the dashboard |
+| `LV_OWNER_PASSWORD` | Needed with `LV_OWNER_EMAIL`: 12 or more characters |
+| `LV_SECURE_COOKIE` | Optional. Set it to `false` when people open the dashboard over plain `http://` from another machine, such as a home server at `http://192.168.1.10:3000`: browsers drop secure cookies there, so sign-in would fail. Keep it on behind HTTPS |
+
+```sh
+docker network create llmvega
+docker run -d --name postgres --network llmvega -e POSTGRES_USER=llmvega \
+  -e POSTGRES_PASSWORD=change-me -e POSTGRES_DB=llmvega postgres:17
+docker run -d --name gateway --network llmvega -p 4000:4000 \
+  -e LV_DATABASE_URL=postgres://llmvega:change-me@postgres:5432/llmvega \
+  -e LV_MASTER_KEY=sk-$(openssl rand -hex 24) \
+  -e LV_KEY_PEPPER=$(openssl rand -hex 32) -e LV_SECRETS_KEY=$(openssl rand -hex 32) \
+  -e LV_OWNER_EMAIL=you@example.com -e LV_OWNER_PASSWORD='a long passphrase' \
+  ghcr.io/llmvega/llmvega:latest
+docker run -d --name dashboard --network llmvega -p 3000:3000 \
+  -e LLMVEGA_API_URL=http://gateway:4000 ghcr.io/llmvega/llmvega-dashboard:latest
+```
+
+Write down the three keys: a restarted gateway needs the same ones. Then open
+`http://localhost:3000` and sign in as `LV_OWNER_EMAIL`.
+
+The owner is made only when the instance has none, so a restart leaves it alone, and you can
+remove the two owner variables after the first start. Change the password from the dashboard. To
+use a file of your own, mount it at `/etc/llmvega/llmvega.yaml`; `auth.first_owner` works there too
+([configuration reference](reference/configuration.md)).
+
 ## The database
 
 New releases bring migrations. Apply them before starting the new release, while the instances of

@@ -48,8 +48,10 @@ EXPOSE 4000
 USER 65532:65532
 HEALTHCHECK --interval=15s --timeout=6s --start-period=30s --retries=3 \
     CMD ["/usr/local/bin/llmvega", "health"]
-# Every command reads the configuration mounted here, so `llmvega setup owner` and the others
-# work in the container as they are.
+# Every command reads the configuration here, so `llmvega setup owner` and the others work in the
+# container as they are. The built-in one takes everything from the environment
+# (deploy/container/llmvega.yaml); mount a file at the same path to replace it.
+COPY --from=build /src/deploy/container/llmvega.yaml /etc/llmvega/llmvega.yaml
 ENV LV_CONFIG=/etc/llmvega/llmvega.yaml
 ENTRYPOINT ["/usr/local/bin/llmvega"]
 CMD ["serve"]

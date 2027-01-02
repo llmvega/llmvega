@@ -130,6 +130,33 @@ pub async fn first_owner(
     Ok((token, link, invitation.expires_at))
 }
 
+/// Makes `email` the instance's owner, with `password`, unless an owner exists already: for
+/// `auth.first_owner`, so an instance started from an app store can be signed in to straight away.
+/// Goes through the same invitation as `llmvega setup owner`, accepted here, so the password rules,
+/// the audit log and new users' defaults all apply. Whether it made the owner.
+pub async fn make_first_owner(state: &AppState, email: &str, password: &str) -> Result<bool, String> {
+    let store = state.store.as_ref().ok_or("auth.first_owner needs a `database`")?;
+    if store.instance_owner_exists().await.map_err(|e| e.to_string())? {
+        return Ok(false);
+    }
+    let email = email.trim();
+    session::check_password_policy(password, email)
+        .map_err(|p| format!("auth.first_owner.password: {}", p.detail()))?;
+    let pepper = state.key_pepper.as_deref().ok_or("`auth.key_pepper` is not configured")?;
+    let (token, _, _) = first_owner(state, email).await?;
+    let hash_key = session::invitation_hash(pepper, &token);
+    let password_hash =
+        session::hash_password(state, password.to_string()).await.map_err(|p| p.detail().to_string())?;
+    let actor = lv_store::Actor { kind: "setup", id: "auth.first_owner".into(), request_id: None, if_match: None };
+    let (user, _) = store
+        .accept_invitation(&actor, &hash_key, None, None, Some(password_hash.as_str()))
+        .await
+        .map_err(|e| format!("cannot make the first owner: {e}"))?;
+    state.auth_cache.clear();
+    crate::runtime::apply_user_defaults(state, &actor, user.id).await;
+    Ok(true)
+}
+
 /// Whether the instance can be administered: by the master key, or by an owner who has signed up.
 pub async fn has_administrator(state: &AppState) -> Result<bool, String> {
     if state.master_key.is_some() {

@@ -5,6 +5,13 @@ type: application
 version: 0.1.0
 appVersion: "0.1.0"
 kubeVersion: ">=1.27.0-0"
+home: https://gateway.llmvega.com
+icon: https://raw.githubusercontent.com/llmvega/llmvega-gateway/main/docs/assets/logo.png
+sources:
+  - https://github.com/llmvega/llmvega-gateway
+maintainers:
+  - name: LLMVega
+    url: https://llmvega.com
 annotations:
   artifacthub.io/license: Apache-2.0
 keywords: [llm, gateway, openai]

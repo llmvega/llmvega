@@ -120,6 +120,7 @@ When a model group counts as slow.
 | `default_user` | [object](#authdefault_user) |  | What every new user starts with. |
 | `disable_password_login` | boolean | `false` | Once a single sign-on provider is set up, nobody signs in to the dashboard with a password, and passwords can no longer be set, reset or used to accept an invitation. Ignored while no provider is set up, so this cannot lock everyone out; the master key still reaches the API. |
 | `end_user_headers` | list of string | `[]` | Headers naming the end user of a request, besides `x-llmvega-end-user-id`. |
+| `first_owner` | [object](#authfirst_owner) |  | Makes the first owner when the gateway starts with a database and no owner yet, so a new instance can be signed in to without `llmvega setup owner`. Ignored once an owner exists. |
 | `introspection` | [object](#authintrospection) |  | Accept opaque tokens, checked with the provider's introspection endpoint (RFC 7662). |
 | `jwt` | [object](#authjwt) |  | Accept signed JWTs from an identity provider as bearer tokens. |
 | `key_cache_redis` | boolean | `false` | Also cache resolved keys in Redis (`redis`), so instances share lookups and a restart starts warm. |
@@ -164,6 +165,15 @@ When a model group counts as slow.
 | `role` *required* | string |  | The role given. |
 | `scope_id` | string |  | The organization's, team's or project's id; none for `instance`. |
 | `scope_type` *required* | string |  | `instance`, `organization`, `team` or `project`. |
+
+### `auth.first_owner`
+
+The instance's first owner, made at start when there is none yet.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `email` | string | `""` | Their email address, which they sign in with. Empty leaves `first_owner` off, so it can be given as `${env:LV_OWNER_EMAIL:-}`. |
+| `password` | string | `""` | Their password, held to the same rules as any other: 12 or more characters, not a common one. Kept secret like a password; change it from the dashboard after signing in. |
 
 ### `auth.introspection`
 
@@ -232,7 +242,7 @@ Where a key's secret is written in a secret manager.
 |---|---|---|---|
 | `absolute_secs` | integer | `604800` | A session ends this long after sign-in, however active it is. |
 | `idle_secs` | integer | `28800` | A session ends after this long without a request. |
-| `secure_cookie` | boolean | `true` | Mark cookies `Secure`. Turn off only for local development over plain HTTP. |
+| `secure_cookie` | boolean | `true` | Mark cookies `Secure`. Turn off only when the dashboard is opened over plain HTTP, such as a home server at `http://192.168.1.10:3000`: browsers drop `Secure` cookies there. Also `"true"` or `"false"`, so it can come from the environment. |
 
 ### `auth.trusted_header`
 

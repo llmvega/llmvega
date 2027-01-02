@@ -1,0 +1,29 @@
+# The image's built-in configuration, at /etc/llmvega/llmvega.yaml. Everything comes from the
+# environment, and models are added from the dashboard, so the image runs with no file of your
+# own. Mount one at the same path to replace this one.
+#
+#   LV_DATABASE_URL     PostgreSQL, such as postgres://llmvega:password@postgres:5432/llmvega
+#   LV_MASTER_KEY       the key with every permission: sk- and 32 or more random characters
+#   LV_KEY_PEPPER       64 random hex characters (openssl rand -hex 32); never change it
+#   LV_SECRETS_KEY      64 random hex characters; encrypts provider keys added in the dashboard
+#   LV_OWNER_EMAIL      optional: makes the first owner at start, to sign in to the dashboard
+#   LV_OWNER_PASSWORD   with LV_OWNER_EMAIL: 12 or more characters
+#   LV_SECURE_COOKIE    optional: false when the dashboard is opened over plain http:// on
+#                       another machine, such as a home server; browsers drop secure cookies there
+server:
+  host: 0.0.0.0
+  port: 4000
+auth:
+  master_key: "${env:LV_MASTER_KEY}"
+  key_pepper: "${env:LV_KEY_PEPPER}"
+  first_owner:
+    email: "${env:LV_OWNER_EMAIL:-}"
+    password: "${env:LV_OWNER_PASSWORD:-}"
+  session:
+    secure_cookie: "${env:LV_SECURE_COOKIE:-true}"
+secrets:
+  active: k1
+  keys:
+    k1: "${env:LV_SECRETS_KEY}"
+database:
+  url: "${env:LV_DATABASE_URL}"

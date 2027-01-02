@@ -16,6 +16,7 @@ __pycache__/
 # Local config and secrets
 .env
 llmvega.yaml
+!deploy/container/llmvega.yaml
 !examples/quickstart/llmvega.yaml
 llmvega.env
 deploy/compose/prod.env

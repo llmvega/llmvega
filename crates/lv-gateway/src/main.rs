@@ -472,6 +472,16 @@ async fn run(command: Command, serving: Option<Result<Config, String>>) -> ExitC
                     return ExitCode::FAILURE;
                 }
             };
+            if let Some(owner) = cfg.first_owner() {
+                match lv_gateway::setup::make_first_owner(&state, &owner.email, &owner.password).await {
+                    Ok(true) => tracing::info!("made {} the owner (auth.first_owner)", owner.email.trim()),
+                    Ok(false) => {}
+                    Err(e) => {
+                        tracing::error!("{config}: {e}");
+                        return ExitCode::FAILURE;
+                    }
+                }
+            }
             match lv_gateway::setup::has_administrator(&state).await {
                 Ok(true) => {}
                 Ok(false) => {

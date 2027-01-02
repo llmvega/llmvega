@@ -5,6 +5,15 @@ Every release's changes, newest first. Versions follow [semantic versioning](htt
 
 ## Unreleased
 
+- The gateway image has a built-in configuration that takes everything from the environment
+  (`LV_DATABASE_URL`, `LV_MASTER_KEY`, `LV_KEY_PEPPER`, `LV_SECRETS_KEY`), so it runs with no file
+  of your own. Mounting a file at `/etc/llmvega/llmvega.yaml` still replaces it.
+- `auth.first_owner` (`LV_OWNER_EMAIL` and `LV_OWNER_PASSWORD` in the image) makes the first owner
+  when the gateway starts with a database and no owner yet, so a new instance can be signed in to
+  without `llmvega setup owner`. It is ignored once an owner exists.
+- With a `database`, `model_groups` may be empty: models can be added from the dashboard.
+- `auth.session.secure_cookie` also takes the text `true` or `false`, so it can come from the
+  environment (`LV_SECURE_COOKIE` in the image), for dashboards opened over plain HTTP.
 - Datadog exports add `cost_amount`, the request's cost as a number, so a measure facet can sum and
   graph it. `cost` stays the exact decimal string.
 

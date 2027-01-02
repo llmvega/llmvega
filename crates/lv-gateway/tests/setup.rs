@@ -93,3 +93,93 @@ async fn the_first_owner_is_made_once_and_then_runs_the_instance_without_a_maste
     let models = http.get(format!("{base}/v1/models")).bearer_auth("sk-anything-at-all-1234567").send().await.unwrap();
     assert_eq!(models.status(), StatusCode::UNAUTHORIZED);
 }
+
+#[tokio::test]
+async fn auth_first_owner_makes_a_signed_up_owner_once() {
+    let Some(db) = TestDb::new().await else {
+        eprintln!("LV_TEST_DATABASE_URL not set; skipping");
+        return;
+    };
+    let (base, state, _stop) = start(&db.url).await;
+    let http = reqwest::Client::new();
+
+    // A weak password is refused before anything is made.
+    let weak = lv_gateway::setup::make_first_owner(&state, "owner@setup.test", "short").await.unwrap_err();
+    assert!(weak.starts_with("auth.first_owner.password"), "{weak}");
+    assert!(!lv_gateway::setup::has_administrator(&state).await.unwrap());
+
+    assert!(lv_gateway::setup::make_first_owner(&state, " owner@setup.test ", PASSWORD).await.unwrap());
+    assert!(lv_gateway::setup::has_administrator(&state).await.unwrap());
+    // The next start leaves it alone, whatever the settings say now.
+    assert!(!lv_gateway::setup::make_first_owner(&state, "someone@setup.test", PASSWORD).await.unwrap());
+
+    let signed_in = http
+        .post(format!("{base}/auth/login"))
+        .json(&json!({"email": "owner@setup.test", "password": PASSWORD}))
+        .send()
+        .await
+        .unwrap();
+    assert!(signed_in.status().is_success(), "{}", signed_in.status());
+    let nobody = http
+        .post(format!("{base}/auth/login"))
+        .json(&json!({"email": "someone@setup.test", "password": PASSWORD}))
+        .send()
+        .await
+        .unwrap();
+    assert!(!nobody.status().is_success());
+}
+
+#[test]
+fn a_database_config_needs_no_model_groups_and_checks_first_owner() {
+    let base = |auth: &str, db: bool| {
+        let db = if db { "database: {url: \"postgres://u@h/d\"}\n" } else { "" };
+        format!("auth: {{key_pepper: {PEPPER}{auth}}}\n{db}")
+    };
+    let env = |_: &str| None;
+    assert!(Config::from_yaml(&base("", true), &env).is_ok());
+    let none = Config::from_yaml(&base("", false), &env).unwrap_err().to_string();
+    assert!(none.contains("model_groups must define"), "{none}");
+    // Empty email leaves it off, as `${env:LV_OWNER_EMAIL:-}` gives when unset.
+    assert!(
+        Config::from_yaml(&base(", first_owner: {email: \"\", password: \"\"}", true), &env)
+            .unwrap()
+            .first_owner()
+            .is_none()
+    );
+    let bad =
+        Config::from_yaml(&base(", first_owner: {email: nope, password: \"\"}", true), &env).unwrap_err().to_string();
+    assert!(bad.contains("not an email address") && bad.contains("password is empty"), "{bad}");
+}
+
+#[test]
+fn the_built_in_container_config_reads_the_environment() {
+    let yaml =
+        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../deploy/container/llmvega.yaml")).unwrap();
+    let vars = |extra: &'static [(&'static str, &'static str)]| {
+        move |name: &str| {
+            let base = [
+                ("LV_DATABASE_URL", "postgres://llmvega@postgres/llmvega"),
+                ("LV_MASTER_KEY", "sk-0123456789abcdef0123456789abcdef"),
+                ("LV_KEY_PEPPER", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"),
+                ("LV_SECRETS_KEY", "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"),
+            ];
+            base.iter().chain(extra).find(|(k, _)| *k == name).map(|(_, v)| v.to_string())
+        }
+    };
+    let plain = Config::from_yaml(&yaml, &vars(&[])).unwrap();
+    assert!(plain.first_owner().is_none());
+    assert!(plain.auth.session.secure_cookie);
+    let home = Config::from_yaml(
+        &yaml,
+        &vars(&[
+            ("LV_OWNER_EMAIL", "you@example.test"),
+            ("LV_OWNER_PASSWORD", PASSWORD),
+            ("LV_SECURE_COOKIE", "false"),
+        ]),
+    )
+    .unwrap();
+    assert_eq!(home.first_owner().unwrap().email, "you@example.test");
+    assert!(!home.auth.session.secure_cookie);
+    let wrong = Config::from_yaml(&yaml, &vars(&[("LV_SECURE_COOKIE", "nah")])).unwrap_err().to_string();
+    assert!(wrong.contains("true or false"), "{wrong}");
+}

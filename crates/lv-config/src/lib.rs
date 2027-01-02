@@ -86,6 +86,11 @@ impl Config {
         if self.server.environment == Environment::Development { self.unsafe_settings() } else { Vec::new() }
     }
 
+    /// `auth.first_owner`, when it names someone.
+    pub fn first_owner(&self) -> Option<&FirstOwnerConfig> {
+        self.auth.first_owner.as_ref().filter(|o| !o.email.trim().is_empty())
+    }
+
     fn unsafe_settings(&self) -> Vec<String> {
         let hint = "generate one with `llmvega setup init`";
         let mut out = Vec::new();
@@ -1827,6 +1832,21 @@ pub struct AuthConfig {
     pub customers: CustomersConfig,
     /// Keys minted by command-line sign-in.
     pub cli_login: CliLoginConfig,
+    /// Makes the first owner when the gateway starts with a database and no owner yet, so a new
+    /// instance can be signed in to without `llmvega setup owner`. Ignored once an owner exists.
+    pub first_owner: Option<FirstOwnerConfig>,
+}
+
+/// The instance's first owner, made at start when there is none yet.
+#[derive(Debug, Clone, Default, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields, default)]
+pub struct FirstOwnerConfig {
+    /// Their email address, which they sign in with. Empty leaves `first_owner` off, so it can be
+    /// given as `${env:LV_OWNER_EMAIL:-}`.
+    pub email: String,
+    /// Their password, held to the same rules as any other: 12 or more characters, not a common
+    /// one. Kept secret like a password; change it from the dashboard after signing in.
+    pub password: String,
 }
 
 /// Where new secrets of rotating keys go: a webhook, a secret manager, or both. A key rotates only
@@ -1916,8 +1936,30 @@ pub struct SessionConfig {
     pub idle_secs: i64,
     /// A session ends this long after sign-in, however active it is.
     pub absolute_secs: i64,
-    /// Mark cookies `Secure`. Turn off only for local development over plain HTTP.
+    /// Mark cookies `Secure`. Turn off only when the dashboard is opened over plain HTTP, such as
+    /// a home server at `http://192.168.1.10:3000`: browsers drop `Secure` cookies there. Also
+    /// `"true"` or `"false"`, so it can come from the environment.
+    #[serde(deserialize_with = "bool_or_text")]
+    #[schemars(with = "bool")]
     pub secure_cookie: bool,
+}
+
+/// A boolean, or the text `true` or `false` that an `${env:...}` reference gives.
+fn bool_or_text<'de, D: serde::Deserializer<'de>>(d: D) -> Result<bool, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Either {
+        Bool(bool),
+        Text(String),
+    }
+    match Either::deserialize(d)? {
+        Either::Bool(b) => Ok(b),
+        Either::Text(t) => match t.trim().to_ascii_lowercase().as_str() {
+            "true" => Ok(true),
+            "false" => Ok(false),
+            other => Err(serde::de::Error::custom(format!("expected true or false, not {other:?}"))),
+        },
+    }
 }
 
 impl Default for SessionConfig {
@@ -3741,8 +3783,23 @@ impl Config {
                 "auth.trusted_header needs server.trusted_proxies: otherwise anyone could set those headers".into(),
             );
         }
-        if self.model_groups.is_empty() {
-            errs.push("model_groups must define at least one model group".into());
+        // With a database, models can be added from the dashboard instead.
+        if self.model_groups.is_empty() && self.database.is_none() {
+            errs.push(
+                "model_groups must define at least one model group (or set `database` and add models from the dashboard)"
+                    .into(),
+            );
+        }
+        if let Some(owner) = self.first_owner() {
+            if self.database.is_none() {
+                errs.push("auth.first_owner needs a `database` to keep the owner in".into());
+            }
+            if !owner.email.contains('@') || owner.email.len() > 254 {
+                errs.push("auth.first_owner.email is not an email address".into());
+            }
+            if owner.password.is_empty() {
+                errs.push("auth.first_owner.password is empty".into());
+            }
         }
         let mut names = HashSet::new();
         let mut ids = HashSet::new();
