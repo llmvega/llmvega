@@ -16,6 +16,8 @@ release's guide describes that release.
 - [The SDK and the command line](sdk-and-cli.md): the SDKs applications already use, LLMVega's
   Python SDK, and the `llmvega` command line.
 - [The dashboard](dashboard.md): running it, signing in, what each person sees, and every page.
+- [Tracing in Langfuse](langfuse.md): sending every request to Langfuse as a trace, with usage, cost,
+  user and session, and optionally prompts and completions.
 - [Troubleshooting](troubleshooting.md): finding a call by its id, a gateway that will not start,
   and calls refused or failing.
 - [Providers](providers.md): every provider, how each signs in, and which have been checked

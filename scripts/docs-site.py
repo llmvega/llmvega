@@ -24,7 +24,7 @@ SITE = "https://docs.gateway.llmvega.com"
 SECTIONS = [
     ("", ["README.md"]),
     ("Using it", ["getting-started.md", "concepts.md", "migrating.md", "deployment.md",
-                  "sdk-and-cli.md", "dashboard.md", "troubleshooting.md", "providers.md"]),
+                  "sdk-and-cli.md", "dashboard.md", "langfuse.md", "troubleshooting.md", "providers.md"]),
     ("Reference", ["reference/configuration.md", "reference/errors.md",
                    "reference/openai-compatible-providers.md"]),
 ]
